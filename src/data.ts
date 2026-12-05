@@ -108,6 +108,7 @@ export const COLORS: Color[] = [
 ];
 
 export const PATTERNS: Pattern[] = [
+  { id: 'fuld', name: 'Fuld farve' },
   { id: 'spatter', name: 'Spatter' },
   { id: 'swirl', name: 'Swirl' },
   { id: 'strokes', name: 'Strokes' },
