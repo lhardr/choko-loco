@@ -46,15 +46,24 @@ All UI copy is **Danish** (use the exact strings in the reference file). Look: w
    - There is no airbrush.
 5. **Transfer sheet**: Ingen, Mistelten, Gavepapir, Julekugle. Only shows on the magnet moulds. On other moulds, show the hint text from the reference.
 6. **Smag**: 9 flavours with filling layers (top to bottom). The cross-section draws these as bands clipped by the inner shell, with a crumb texture on crumble layers.
+6b. **Kombiner selv (max tre)**: an extra section after Smag where guests build their own filling from up to three components. Decisions:
+   - Components, exact strings and order (typed `COMPONENTS` table in `src/data.ts`, same layer semantics as FLAVORS: colour, crumb texture, weight `w`): Hindbærganache `#C0335A`, Blåbærganache `#5A3768`, Kirsebærganache `#8C1D2E`, Rosmarin og honning ganache `#A9A66A`, Nougatcrunch `#9A6A3F` (crumb, w 0.8), Lakridskaramel `#2B2320`, Cheese cake `#F2E6C4`, Saltkaramel `#C47A2C`, Pæregele `#CFCB6E`, Ananasgele `#F0C541`, Kokosrom `#F3ECDD`, Saltmarcipan bund `#E4D0A3` (w 0.7), Nøddecrumble bund `#94643A` (crumb, w 0.7).
+   - Section heading "6 · Kombiner selv (max tre)" on wide layouts; on narrow layouts a sixth accordion section "6 · Kombiner selv" (one open at a time, summary "n af 3" or "Ingen"). Helper text: "Vælg op til tre fyld. … Bunden lægges altid nederst."
+   - Toggle buttons (`aria-pressed`, ≥ 44 px, 2-column grid with a colour dot). At three chosen, the other buttons are `disabled` and "Højst tre." shows. Below: "Dit fyld oppefra · n af 3" with a Fjern per row and "Ryd". Tapping a chosen button also removes it. Long compound names may break only at the joint (Kirsebær|ganache), via `<wbr>`.
+   - Mutually exclusive with the preset flavour: a combo with ≥ 1 component replaces the preset in the drawing; no preset button is pressed and Smag's summary says "Egen kombination". Picking a preset clears the combo. `flavor` is kept while a combo is active, so removing the last component returns to the earlier preset.
+   - Cross-section order (top → bottom): components in the order chosen, except items ending in " bund", which always go last (keeping their relative order).
+   - Drawing: labels are the names uppercased. A label that would need to go below the 16 px minimum is wrapped onto two lines at the best word break (both lines one size) instead of being squeezed. Title without a name: the names joined with " & "; subtitle with a name: `… · ` + the joined names. The `aria-label` lists the fillings.
+   - Box: each saved item stores `combo` (array of component ids). The card shows the joined names as title (when no name, clamped to 3 lines) and "Egen kombination" in the meta; Vis igen restores it. Older boxes without the field load as an empty combo. The storage key is unchanged (`choko-loco-box-v1`).
+   - Overrask mig: in about 1 of 3 cases a random combo of 1–3 components, otherwise a random preset with an empty combo.
 7. **Drawing**: notebook page on a wooden table with a red ribbon. Title and subtitle, cross-section with uppercase hand-lettered labels (Gochi Hand) and arrows, shell label, top view with paint layers clipped to the form, gloss, Kegle ridges and Kirsebær emboss, transfer pattern, paint summary label ("n LAG I FORMEN" plus pattern names) and transfer label.
-8. **Overrask mig**: randomises form, shell (never Ruby), 1–4 random paint layers, transfer (only on magnet moulds) and flavour.
+8. **Overrask mig**: randomises form, shell (never Ruby), 1–4 random paint layers, transfer (only on magnet moulds) and flavour (about 1 in 3 times an own combination, see 6b).
 9. **Æsken**: "Læg i æsken" saves the current design. Each saved card shows mini icon, title, meta and "Vis igen". Also "Tøm æsken". New: persist the box in `localStorage` (try/catch) so a reload keeps it.
 10. **New: Gem billede**: export the drawing as PNG. Rasterise the SVG to a canvas at 2x with fonts inlined first. On iOS use `navigator.share({ files })` where supported, otherwise download. Nice-to-have, built last.
 
 ## iPhone and iPad requirements
 
 - **Layout:**
-  - Phone (< 700 px): drawing at the top in a `position: sticky` block, at most ~45 % of viewport height. Controls below as collapsible sections (Form, Skal, Mønstre, Transfer, Smag), only one open at a time. Primary actions ("Påfør", "Læg i æsken") in a bottom bar respecting `env(safe-area-inset-bottom)`.
+  - Phone (< 700 px): drawing at the top in a `position: sticky` block, at most ~45 % of viewport height. Controls below as collapsible sections (Form, Skal, Mønstre, Transfer, Smag, Kombiner selv), only one open at a time. Primary actions ("Påfør", "Læg i æsken") in a bottom bar respecting `env(safe-area-inset-bottom)`.
   - iPad portrait: same as phone, more room.
   - iPad landscape and desktop: two columns, like the reference.
 - **Viewport:** `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` and `100dvh`, not `100vh`.

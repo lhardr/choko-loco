@@ -1,5 +1,5 @@
 import { useEffect, useReducer, type Dispatch } from 'react';
-import { COLORS, FLAVORS, FORMS, MAX_PAINT, PATTERNS, PLACES, SHELLS, TRANSFERS } from './data';
+import { COLORS, COMPONENTS, FLAVORS, FORMS, MAX_COMBO, MAX_PAINT, PATTERNS, PLACES, SHELLS, TRANSFERS } from './data';
 
 export interface PaintLayer {
   key: number;
@@ -15,7 +15,10 @@ export interface Design {
   form: string;
   shell: string;
   transfer: string;
+  /** The preset flavour; kept while a combo is active so removing the last component returns to it. */
   flavor: string;
+  /** Kombiner selv: component ids in the order chosen (max 3). Non-empty replaces the preset flavour. */
+  combo: string[];
   name: string;
   paint: PaintLayer[];
 }
@@ -37,6 +40,9 @@ export type Action =
   | { type: 'applyPaint'; layer: PaintLayer }
   | { type: 'removePaint'; key: number }
   | { type: 'clearPaint' }
+  | { type: 'toggleCombo'; id: string }
+  | { type: 'clearCombo' }
+  | { type: 'pickFlavor'; id: string }
   | { type: 'surprise'; design: Omit<Design, 'name'> }
   | { type: 'addToBox'; key: number }
   | { type: 'clearBox' }
@@ -45,7 +51,7 @@ export type Action =
 export const BOX_KEY = 'choko-loco-box-v1';
 
 const INITIAL: Omit<State, 'box'> = {
-  form: 'halv1', shell: 'moerk', transfer: 'ingen', flavor: 'pina', name: '',
+  form: 'halv1', shell: 'moerk', transfer: 'ingen', flavor: 'pina', combo: [], name: '',
   bPattern: 'strokes', bPlace: 'hele', bColor: 'blueopal',
   paint: [
     { key: 1, pattern: 'spatter', color: 'pwhite', place: 'hele', seed: 11 },
@@ -65,7 +71,19 @@ export function makeLayer(pattern: string, color: string, place: string): PaintL
   return { key: newKey(), pattern, color, place, seed: newSeed() };
 }
 
-/** Overrask mig: random form, shell (never Ruby), 1-4 layers, transfer on magnet moulds, flavour. */
+/** 1-3 distinct random components (the drawing puts bases at the bottom). */
+export function randomCombo(): string[] {
+  const k = 1 + Math.floor(Math.random() * MAX_COMBO);
+  const pool = COMPONENTS.map((c) => c.id);
+  const out: string[] = [];
+  while (out.length < k) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  return out;
+}
+
+/**
+ * Overrask mig: random form, shell (never Ruby), 1-4 layers, transfer on magnet moulds, and either
+ * (about 1 in 3) an own combination or a preset flavour with an empty combo.
+ */
 export function randomDesign(): Omit<Design, 'name'> {
   const f = pickRandom(FORMS);
   const k = 1 + Math.floor(Math.random() * 4);
@@ -75,6 +93,7 @@ export function randomDesign(): Omit<Design, 'name'> {
     paint: Array.from({ length: k }, () => makeLayer(pickRandom(PATTERNS).id, pickRandom(COLORS).id, pickRandom(PLACES).id)),
     transfer: f.magnet ? pickRandom(TRANSFERS).id : 'ingen',
     flavor: pickRandom(FLAVORS).id,
+    combo: Math.random() < 1 / 3 ? randomCombo() : [],
   };
 }
 
@@ -88,15 +107,22 @@ function reducer(s: State, a: Action): State {
       return { ...s, paint: s.paint.filter((x) => x.key !== a.key) };
     case 'clearPaint':
       return { ...s, paint: [] };
+    case 'toggleCombo':
+      if (s.combo.includes(a.id)) return { ...s, combo: s.combo.filter((x) => x !== a.id) };
+      return s.combo.length >= MAX_COMBO ? s : { ...s, combo: [...s.combo, a.id] };
+    case 'clearCombo':
+      return { ...s, combo: [] };
+    case 'pickFlavor':
+      return { ...s, flavor: a.id, combo: [] };
     case 'surprise':
       return { ...s, ...a.design };
     case 'addToBox':
-      return { ...s, box: [...s.box, { key: a.key, form: s.form, shell: s.shell, paint: s.paint, transfer: s.transfer, flavor: s.flavor, name: s.name }] };
+      return { ...s, box: [...s.box, { key: a.key, form: s.form, shell: s.shell, paint: s.paint, transfer: s.transfer, flavor: s.flavor, combo: s.combo, name: s.name }] };
     case 'clearBox':
       return { ...s, box: [] };
     case 'load': {
-      const { form, shell, paint, transfer, flavor, name } = a.item;
-      return { ...s, form, shell, paint, transfer, flavor, name };
+      const { form, shell, paint, transfer, flavor, combo, name } = a.item;
+      return { ...s, form, shell, paint, transfer, flavor, combo, name };
     }
   }
 }
@@ -106,6 +132,12 @@ function reducer(s: State, a: Action): State {
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
 const str = (x: unknown, fallback: string) => (typeof x === 'string' ? x : fallback);
 const num = (x: unknown, fallback: number) => (typeof x === 'number' && Number.isFinite(x) ? x : fallback);
+
+function sanitizeCombo(x: unknown): string[] {
+  if (!Array.isArray(x)) return [];
+  const ids = x.filter((id): id is string => typeof id === 'string' && COMPONENTS.some((c) => c.id === id));
+  return [...new Set(ids)].slice(0, MAX_COMBO);
+}
 
 function sanitizeItem(x: unknown): BoxItem | null {
   if (!isObj(x)) return null;
@@ -122,6 +154,8 @@ function sanitizeItem(x: unknown): BoxItem | null {
     shell: str(x.shell, INITIAL.shell),
     transfer: str(x.transfer, 'ingen'),
     flavor: str(x.flavor, INITIAL.flavor),
+    // Boxes saved before Kombiner selv have no combo: they load as an empty combo.
+    combo: sanitizeCombo(x.combo),
     name: str(x.name, ''),
     paint,
   };

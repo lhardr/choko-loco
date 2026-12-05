@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { flavorOf } from './data';
+import { fillingOf } from './data';
 import { downloadBlob, renderDrawingPng, shareFile, slugify } from './exportPng';
 import type { Design } from './state';
 
@@ -18,7 +18,7 @@ export function SaveImageButton({ design, className = '' }: { design: Design; cl
   const [shareAgain, setShareAgain] = useState<string | null>(null);
   const ready = useRef<{ key: string; file: File } | null>(null);
   const key = JSON.stringify(design);
-  const title = design.name.trim() || flavorOf(design.flavor).name;
+  const title = design.name.trim() || fillingOf(design.flavor, design.combo).label;
   const fileName = `${slugify(title)}.png`;
 
   const render = async () => {

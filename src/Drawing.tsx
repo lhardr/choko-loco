@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState, type Ref } from 'react';
-import { colorOf, flavorOf, formOf, MAX_PAINT, patternOf, shellOf, transferOf } from './data';
+import { colorOf, fillingOf, formOf, MAX_PAINT, patternOf, shellOf, transferOf } from './data';
 import { DRAWING_ID, drawingTexts } from './texts';
 import { LABEL_X, layerSlots, paintPath, prof, shellArrow, T, type PaintFilter } from './geometry';
 import { fitText } from './textfit';
@@ -64,14 +64,17 @@ interface Props {
  * carry their own soft-edge filter (soften/smear/smudge) and are memoised per layer.
  */
 export const Drawing = memo(function Drawing({ design, ref }: Props) {
-  const form = formOf(design.form), shell = shellOf(design.shell), flavor = flavorOf(design.flavor), transfer = transferOf(design.transfer);
+  const form = formOf(design.form), shell = shellOf(design.shell), transfer = transferOf(design.transfer);
   const p = form.p;
   const { title, subtitle, aria } = drawingTexts(design);
   const outerPath = useMemo(() => prof(p, 0), [p]);
   const innerPath = useMemo(() => prof(p, T), [p]);
   const fontReady = useHandFontReady();
   // fontReady is a dependency on purpose: it re-measures the lettering in the real font.
-  const slots = useMemo(() => layerSlots(p, flavor.layers, fitText), [p, flavor, fontReady]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fillKey = `${design.flavor}|${design.combo.join(',')}`;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const layers = useMemo(() => fillingOf(design.flavor, design.combo).layers, [fillKey]);
+  const slots = useMemo(() => layerSlots(p, layers, fitText), [p, layers, fontReady]); // eslint-disable-line react-hooks/exhaustive-deps
   // Title and subtitle are centred on x=530; keep them inside the page (100..960).
   const titleFit = useMemo(() => fitText(title, 44, 860, 26), [title, fontReady]); // eslint-disable-line react-hooks/exhaustive-deps
   const subFit = useMemo(() => fitText(subtitle, 23, 860, 16), [subtitle, fontReady]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -153,7 +156,9 @@ export const Drawing = memo(function Drawing({ design, ref }: Props) {
 
       <g fontFamily={HAND} fontSize={25} fill={INK}>
         {slots.map((l, i) => (
-          <text key={i} x={LABEL_X} y={l.ly} fontSize={l.size === 25 ? undefined : l.size} {...squeeze(l.textLength)}>{l.label}</text>
+          l.lines.map((t, j) => (
+            <text key={`${i}-${j}`} x={LABEL_X} y={t.y} fontSize={t.size === 25 ? undefined : t.size} {...squeeze(t.textLength)}>{t.text}</text>
+          ))
         ))}
         <text x={400} y={560} textAnchor="middle">{`SKAL: ${shell.long.toUpperCase()} CHOKOLADE`}</text>
       </g>
