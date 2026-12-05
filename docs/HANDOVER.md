@@ -1,0 +1,63 @@
+# Handover: Harders Choko Loco Designer (build as a mobile-first web app)
+
+Source of truth for this repo. Reference prototype: `reference/choko-loco-reference.dc.html`.
+
+## Goal
+
+Build "Harders Choko Loco Designer", a small web app where guests design a filled chocolate (bonbon) and see it drawn as a hand-sketched notebook illustration in the style of the drawings in the TV show "Den Store Bagedyst" (a cross-section with hand-lettered labels and arrows to each filling layer, plus the whole chocolate seen from above).
+
+It must work well on **iPhone and iPad (Safari)** as well as desktop. Guests use it on their own phones at a dinner party, so first load must be fast and the touch interaction has to feel solid.
+
+All UI copy is **Danish** (use the exact strings in the reference file). Look: warm and cosy Christmas, with pine green, cranberry red, gold and cream.
+
+## The reference implementation
+
+`reference/choko-loco-reference.dc.html` is a working prototype made in Claude Design (a custom component format: `<x-dc>` markup with `{{holes}}`, `<sc-for>`, `<sc-if>`, and a `class Component extends DCLogic` script whose `renderVals()` feeds the template). **Do not try to run that format.** Port it:
+
+- Copy the data tables (FORMS, SHELLS, COLORS, PATTERNS, PLACES, TRANSFERS, FLAVORS) exactly from its script.
+- Copy the geometry exactly: the top-view paths per form, `prof()` (cross-section outer/inner profile per form kind: dome, box, facet, cone), the layer band maths in `renderVals()`, `rng()` (seeded PRNG) and `paintPath()` (one SVG path per paint layer for spatter, swirl, strokes, twist, dots).
+- Copy the SVG drawing (viewBox `0 0 1000 640`): defs (wobble filter, arrow marker, transfer-sheet patterns, crumb pattern, clip paths), the cross-section group, the label/arrow groups and the top-view group.
+- Copy the colours, fonts and visual style.
+
+## Stack and hosting
+
+- Vite + React + TypeScript, no backend. All state is client-side.
+- Public GitHub repo `lhardr/choko-loco`. Deploy to GitHub Pages via GitHub Actions on push to `main` (Vite `base` is `/choko-loco/`).
+- Installable PWA (manifest, icons, `apple-touch-icon`, `apple-mobile-web-app-capable`, theme colour `#1E3528`). Service worker optional; if added, a new deploy must be picked up on the next reload.
+
+## Features (parity with the reference)
+
+1. **Navn på kreationen**: text input. The name becomes the drawing title. If empty, the flavour name is used.
+2. **Form**: 11 moulds, each a button with an SVG icon: Dråbe (teardrop, thick at the bottom and pointed at the top), Blød diamant, Hjerte, Halvkugle, Oval halvkugle, Magnet firkant, Magnet diamant, Diamant, Kegle, Kirsebær, Kvart kugle.
+3. **Chokolade til skallen**: Hvid, Mørk and Gold. Ruby is shown but disabled with "udsolgt".
+4. **Mønstre i kakaosmør**: a layered builder.
+   - Choose Mønster (Spatter, Swirl, Strokes, Twist, Dots), Placering (Hele, Venstre, Højre, Top, Bund) and Farve (18 swatches in two groups: "Roxy & Rich, 56 g" and "Roxy Gemstone, 2,5 g og pulver"). Then tap "Påfør …" to add a layer.
+   - At most 8 layers. The same pattern can be used many times in different colours and placements.
+   - Each layer stores its own random seed when it is added, so it never re-randomises afterwards.
+   - The first layer applied is the outermost on the finished chocolate, so it is drawn on top. Show "Påførte lag · n af 8" with a Fjern button on each row, plus "Fjern alle".
+   - There is no airbrush.
+5. **Transfer sheet**: Ingen, Mistelten, Gavepapir, Julekugle. Only shows on the magnet moulds. On other moulds, show the hint text from the reference.
+6. **Smag**: 9 flavours with filling layers (top to bottom). The cross-section draws these as bands clipped by the inner shell, with a crumb texture on crumble layers.
+7. **Drawing**: notebook page on a wooden table with a red ribbon. Title and subtitle, cross-section with uppercase hand-lettered labels (Gochi Hand) and arrows, shell label, top view with paint layers clipped to the form, gloss, Kegle ridges and Kirsebær emboss, transfer pattern, paint summary label ("n LAG I FORMEN" plus pattern names) and transfer label.
+8. **Overrask mig**: randomises form, shell (never Ruby), 1–4 random paint layers, transfer (only on magnet moulds) and flavour.
+9. **Æsken**: "Læg i æsken" saves the current design. Each saved card shows mini icon, title, meta and "Vis igen". Also "Tøm æsken". New: persist the box in `localStorage` (try/catch) so a reload keeps it.
+10. **New: Gem billede**: export the drawing as PNG. Rasterise the SVG to a canvas at 2x with fonts inlined first. On iOS use `navigator.share({ files })` where supported, otherwise download. Nice-to-have, built last.
+
+## iPhone and iPad requirements
+
+- **Layout:**
+  - Phone (< 700 px): drawing at the top in a `position: sticky` block, at most ~45 % of viewport height. Controls below as collapsible sections (Form, Skal, Mønstre, Transfer, Smag), only one open at a time. Primary actions ("Påfør", "Læg i æsken") in a bottom bar respecting `env(safe-area-inset-bottom)`.
+  - iPad portrait: same as phone, more room.
+  - iPad landscape and desktop: two columns, like the reference.
+- **Viewport:** `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` and `100dvh`, not `100vh`.
+- **Touch:** every tap target ≥ 44 × 44 px; no hover dependency; `touch-action: manipulation`; swatch grid must not cause horizontal scroll.
+- **Text input:** font size ≥ 16 px.
+- **Safari SVG performance:** keep the wobble filter (`feTurbulence` + `feDisplacementMap`) on line art only, not large filled areas, small filter region. If laggy, render paint layers without the filter. Memoise paint paths per layer (`useMemo` keyed on the layer).
+- **Fonts:** self-host Fraunces, Nunito Sans, Gochi Hand (woff2). Æ, Ø, Å must render in Gochi Hand.
+- **Accessibility:** real `<button>` with `aria-pressed`; SVG `role="img"` + descriptive `aria-label`; text contrast ≥ 4.5:1.
+
+## Done when
+
+- `npm run build` passes with no TS errors.
+- GitHub Pages URL is live and serves latest `main`.
+- At 375×667, 390×844, 430×932, 820×1180, 1180×820, 1440×900, Playwright (WebKit) screenshots confirm: no horizontal scroll; drawing visible while controls are used; bottom bar does not cover content; every flow works (form, shell, flavour, add 3 paint layers and remove one, Overrask mig, Læg i æsken, reload keeps the box, Vis igen).
