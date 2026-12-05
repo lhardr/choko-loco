@@ -1,0 +1,20 @@
+{
+  "name": "Harders Choko Loco Designer",
+  "short_name": "Choko Loco",
+  "description": "Design din egen julechokolade: form, skal, kakaosmør-mønstre, transfer og fyld.",
+  "lang": "da",
+  "dir": "ltr",
+  "id": "/choko-loco/",
+  "start_url": "/choko-loco/",
+  "scope": "/choko-loco/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1E3528",
+  "theme_color": "#1E3528",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

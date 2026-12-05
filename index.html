@@ -1,13 +1,52 @@
 <!doctype html>
-<html lang="en">
+<html lang="da">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite + React + TS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Harders Choko Loco Designer</title>
+    <meta name="description" content="Design din egen julechokolade: vælg form, chokolade, kakaosmør-mønstre, transfer og fyld, og læg den i æsken." />
+
+    <meta name="theme-color" content="#1E3528" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Choko Loco" />
+
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png" />
+
+    <!-- Fonts are self-hosted (public/fonts); preload the ones the first paint needs. -->
+    <link rel="preload" href="/fonts/gochi-hand-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/nunito-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/fonts.css" />
+
+    <!-- Pine-green base before the app's CSS loads, so there is no white flash. -->
+    <style>
+      html, body { background: #1E3528; margin: 0; }
+    </style>
   </head>
-  <body>
+  <body style="background: #1E3528">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script type="module">
+      // Service worker (vite-plugin-pwa, autoUpdate): a new deploy installs,
+      // takes over (skipWaiting + clientsClaim) and the page reloads itself.
+      // Check for a new deploy hourly and when the app comes back to the front,
+      // since a home-screen app can stay open for a long time.
+      import { registerSW } from 'virtual:pwa-register'
+      registerSW({
+        immediate: true,
+        onRegisteredSW(_url, registration) {
+          if (!registration) return
+          const check = () => registration.update().catch(() => {})
+          setInterval(check, 60 * 60 * 1000)
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') check()
+          })
+        },
+      })
+    </script>
   </body>
 </html>
