@@ -29,15 +29,24 @@ export interface PaintSpec {
   seed: number;
 }
 
+/** Soft-edge filter for a paint layer; Drawing.tsx maps it to its own (prefixed) filter id. */
+export type PaintFilter = 'none' | 'soften' | 'smear' | 'smudge';
+
 export interface PaintShape {
   d: string;
   fill: string;
   stroke: string;
   sw: number;
   op: number;
+  filter: PaintFilter;
 }
 
-/** One paint layer becomes one SVG path (fill or stroke) inside the 200x200 top view. */
+type Pt = [number, number];
+
+/**
+ * One paint layer becomes one SVG path inside the 200x200 top view.
+ * Organic look: wide tapered shapes, slightly transparent, with soft displaced edges (filters in <defs>).
+ */
 export function paintPath(layer: PaintSpec, hex: string): PaintShape {
   const r = rng(layer.seed);
   const place = PLACES.find((p) => p.id === layer.place) || PLACES[0];
@@ -47,53 +56,83 @@ export function paintPath(layer: PaintSpec, hex: string): PaintShape {
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   const f = (n: number) => n.toFixed(1);
   const dot = (x: number, y: number, rad: number) => `M${f(x - rad)},${f(y)} a${f(rad)},${f(rad)} 0 1 0 ${f(2 * rad)},0 a${f(rad)},${f(rad)} 0 1 0 ${f(-2 * rad)},0`;
-  const filled = (d: string): PaintShape => ({ d, fill: hex, stroke: 'none', sw: 0, op: 0.96 });
-  const stroked = (d: string, sw: number): PaintShape => ({ d, fill: 'none', stroke: hex, sw, op: 0.96 });
+  // A filled band along a centre line, with a half-width per point.
+  const ribbon = (pts: Pt[], ws: number[]) => {
+    const L: Pt[] = [], R: Pt[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      let dx = b[0] - a[0], dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+      L.push([pts[i][0] - dy * ws[i], pts[i][1] + dx * ws[i]]);
+      R.push([pts[i][0] + dy * ws[i], pts[i][1] - dx * ws[i]]);
+    }
+    const all = L.concat(R.reverse());
+    return 'M' + all.map((q) => `${f(q[0])},${f(q[1])}`).join(' L') + 'Z ';
+  };
+  const out = (d: string, op: number, filter: PaintFilter): PaintShape => ({ d, fill: hex, stroke: 'none', sw: 0, op, filter });
+
+  if (layer.pattern === 'fuld') {
+    // Full coat: covers the whole mould, or one half with a soft dividing edge. The shape clip trims it.
+    const bx = place.box.map((v) => (Math.abs(v) >= 90 ? Math.sign(v) * 125 : 0));
+    const d = `M${bx[0]},${bx[2]} H${bx[1]} V${bx[3]} H${bx[0]}Z`;
+    return out(d, 0.95, whole ? 'none' : 'smear');
+  }
   if (layer.pattern === 'spatter') {
     let d = '';
-    const n = whole ? 55 : 32;
-    for (let i = 0; i < n; i++) d += dot(rx(), ry(), 0.9 + Math.pow(r(), 3) * 6);
-    return filled(d);
+    const n = whole ? 60 : 36;
+    for (let i = 0; i < n; i++) d += dot(rx(), ry(), 0.8 + Math.pow(r(), 3.2) * 6.5);
+    return out(d, 0.9, 'soften');
   }
   if (layer.pattern === 'dots') {
     let d = '';
     for (let x = x0 + 16; x < x1; x += 34) for (let y = y0 + 16; y < y1; y += 34) {
       if (r() < 0.12) continue;
-      d += dot(x + (r() - 0.5) * 10, y + (r() - 0.5) * 10, 6 + r() * 3);
+      d += dot(x + (r() - 0.5) * 10, y + (r() - 0.5) * 10, 6 + r() * 3.5);
     }
-    return filled(d);
+    return out(d, 0.88, 'soften');
   }
   if (layer.pattern === 'strokes') {
     let d = '';
-    const n = whole ? 5 : 3;
+    const n = whole ? 4 : 3;
     for (let i = 0; i < n; i++) {
-      const a = (-40 + (r() - 0.5) * 30) * Math.PI / 180, L = 80 + r() * 80, w = 7 + r() * 10;
-      const c = [rx(), ry()], u = [Math.cos(a), Math.sin(a)], nn = [-u[1], u[0]];
-      const A = [c[0] - u[0] * L / 2, c[1] - u[1] * L / 2], B = [c[0] + u[0] * L / 2, c[1] + u[1] * L / 2];
-      d += `M${f(A[0])},${f(A[1])} Q${f(c[0] + nn[0] * w)},${f(c[1] + nn[1] * w)} ${f(B[0])},${f(B[1])} Q${f(c[0] - nn[0] * w * 0.5)},${f(c[1] - nn[1] * w * 0.5)} ${f(A[0])},${f(A[1])}Z `;
+      const a = (-40 + (r() - 0.5) * 34) * Math.PI / 180, Lg = 95 + r() * 75, w = 12 + r() * 12;
+      const c = [rx(), ry()], u = [Math.cos(a), Math.sin(a)], bend = (r() - 0.5) * 18;
+      const pts: Pt[] = [], ws: number[] = [];
+      for (let k = 0; k <= 20; k++) {
+        const s = k / 20, along = (s - 0.5) * Lg, side = Math.sin(s * Math.PI) * bend;
+        pts.push([c[0] + u[0] * along - u[1] * side, c[1] + u[1] * along + u[0] * side]);
+        ws.push(w * Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.15)), 0.7) * (0.85 + r() * 0.3) + 0.5);
+      }
+      d += ribbon(pts, ws);
     }
-    return filled(d);
+    return out(d, 0.8, 'smear');
   }
   if (layer.pattern === 'swirl') {
-    const sx = cx + (r() - 0.5) * 16, sy = cy + (r() - 0.5) * 16;
-    const scale = whole ? 1 : 0.55, a0 = r() * Math.PI * 2;
-    let d = '';
-    for (let th = 0; th <= 5 * Math.PI; th += 0.22) {
-      const rad = (3 + 5.2 * th) * scale;
-      d += (d ? ' L' : 'M') + `${f(sx + Math.cos(th + a0) * rad)},${f(sy + Math.sin(th + a0) * rad)}`;
+    const sc = whole ? 1 : 0.62;
+    const sx = cx + (r() - 0.5) * 18 * sc, sy = cy + (r() - 0.5) * 18 * sc, a0 = r() * Math.PI * 2;
+    const tmax = 3.7 * Math.PI, pts: Pt[] = [], ws: number[] = [];
+    for (let th = 0.3; th <= tmax; th += 0.12) {
+      const rad = (5 + 7.4 * th) * sc, u = th / tmax;
+      pts.push([sx + Math.cos(th + a0) * rad, sy + Math.sin(th + a0) * rad]);
+      ws.push((3 + 13 * Math.pow(u, 0.6)) * sc * (0.9 + 0.2 * Math.sin(th * 2.3)));
     }
-    return stroked(d, 5);
+    return out(ribbon(pts, ws), 0.8, 'smear');
   }
-  // twist: a finger dabbed and turned, a thick round-ended crescent
+  // twist: a finger pressed into the paint and turned, a wide dab trailing into a thin curved smear
   let d = '';
-  const n = whole ? 3 : 1;
+  const n = whole ? 3 : 2;
   for (let i = 0; i < n; i++) {
-    const tx = n === 1 ? cx + (r() - 0.5) * 14 : x0 + 30 + r() * (x1 - x0 - 60);
-    const ty = n === 1 ? cy + (r() - 0.5) * 14 : y0 + 30 + r() * (y1 - y0 - 60);
-    const R = 20 + r() * 8, a0 = r() * Math.PI * 2, a1 = a0 + Math.PI * 1.45;
-    d += `M${f(tx + Math.cos(a0) * R)},${f(ty + Math.sin(a0) * R)} A${f(R)},${f(R)} 0 1 1 ${f(tx + Math.cos(a1) * R)},${f(ty + Math.sin(a1) * R)} `;
+    const tx = x0 + 28 + r() * Math.max(1, x1 - x0 - 56), ty = y0 + 28 + r() * Math.max(1, y1 - y0 - 56);
+    const R = 18 + r() * 12, a0 = r() * Math.PI * 2, sweep = (2.6 + r() * 1.2) * (r() < 0.5 ? 1 : -1);
+    const pts: Pt[] = [], ws: number[] = [];
+    for (let k = 0; k <= 26; k++) {
+      const s = k / 26, a = a0 + sweep * s, rad = R * (1 - 0.25 * s);
+      pts.push([tx + Math.cos(a) * rad, ty + Math.sin(a) * rad]);
+      ws.push(16 * Math.pow(1 - s, 0.85) + 1.5);
+    }
+    d += ribbon(pts, ws) + dot(pts[0][0], pts[0][1], 15);
   }
-  return stroked(d, 15);
+  return out(d, 0.76, 'smudge');
 }
 
 export interface LayerSlot {
