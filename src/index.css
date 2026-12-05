@@ -262,3 +262,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 @media (prefers-reduced-motion: reduce) {
   .acc-chev { transition: none; }
 }
+
+/* ---------- Gem billede ---------- */
+.save-wrap { display: contents; }
+.btn-save[aria-busy='true'] { opacity: 0.75; cursor: progress; }
+.save-msg:empty { display: none; }
+.save-msg { flex: 1 0 100%; font-size: 14px; font-weight: 700; color: #F3C6A0; }
