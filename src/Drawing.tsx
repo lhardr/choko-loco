@@ -1,7 +1,8 @@
-import { memo, useMemo, type Ref } from 'react';
+import { memo, useEffect, useMemo, useState, type Ref } from 'react';
 import { colorOf, flavorOf, formOf, MAX_PAINT, patternOf, shellOf, transferOf } from './data';
 import { DRAWING_ID, drawingTexts } from './texts';
-import { layerSlots, paintPath, prof, shellArrow, T } from './geometry';
+import { LABEL_X, layerSlots, paintPath, prof, shellArrow, T } from './geometry';
+import { fitText } from './textfit';
 import type { Design } from './state';
 
 const INK = '#2A1F1A';
@@ -17,6 +18,26 @@ const ID = {
   pat: (id: string) => `choko-pat-${id}`,
 };
 const url = (id: string) => `url(#${id})`;
+
+/** Lettering widths are measured in Gochi Hand, so measure again once the font has loaded. */
+function useHandFontReady(): boolean {
+  const probe = "25px 'Gochi Hand'";
+  const [ready, setReady] = useState(() => {
+    try { return document.fonts.check(probe); } catch { return false; }
+  });
+  useEffect(() => {
+    if (ready) return;
+    let alive = true;
+    try {
+      document.fonts.load(probe, 'ABCÆØÅ').then(() => { if (alive) setReady(true); }, () => {});
+    } catch { /* no FontFaceSet: keep the estimate */ }
+    return () => { alive = false; };
+  }, [ready]);
+  return ready;
+}
+
+/** Text that is squeezed to an exact width when it is still too long at its minimum size. */
+const squeeze = (textLength?: number) => (textLength ? { textLength, lengthAdjust: 'spacingAndGlyphs' as const } : {});
 
 
 /** One paint layer; its path is only rebuilt when its own pattern, place, seed or colour changes. */
@@ -43,13 +64,20 @@ export const Drawing = memo(function Drawing({ design, ref }: Props) {
   const { title, subtitle, aria } = drawingTexts(design);
   const outerPath = useMemo(() => prof(p, 0), [p]);
   const innerPath = useMemo(() => prof(p, T), [p]);
-  const slots = useMemo(() => layerSlots(p, flavor.layers), [p, flavor]);
+  const fontReady = useHandFontReady();
+  // fontReady is a dependency on purpose: it re-measures the lettering in the real font.
+  const slots = useMemo(() => layerSlots(p, flavor.layers, fitText), [p, flavor, fontReady]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Title and subtitle are centred on x=530; keep them inside the page (100..960).
+  const titleFit = useMemo(() => fitText(title, 44, 860, 26), [title, fontReady]); // eslint-disable-line react-hooks/exhaustive-deps
+  const subFit = useMemo(() => fitText(subtitle, 23, 860, 16), [subtitle, fontReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const paint = design.paint.slice(0, MAX_PAINT);
   const usedPatterns = [...new Set(paint.map((l) => patternOf(l.pattern).name.toUpperCase()))];
   const transferOn = transfer.id !== 'ingen' && !!form.magnet;
   const colorLine1 = paint.length ? `${paint.length} LAG I FORMEN` : 'INGEN MØNSTRE';
   const colorLine2 = usedPatterns.join(' + ');
+  // Centred on x=780 between the cross-section and the page edge.
+  const line2Fit = useMemo(() => fitText(colorLine2, 22, 380, 15), [colorLine2, fontReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <svg ref={ref} id={DRAWING_ID} viewBox="0 0 1000 640" role="img" aria-label={aria} xmlns="http://www.w3.org/2000/svg" className="drawing-svg">
@@ -85,8 +113,8 @@ export const Drawing = memo(function Drawing({ design, ref }: Props) {
         <clipPath id={ID.topCut}><path d={form.top} /></clipPath>
       </defs>
 
-      <text x={530} y={78} textAnchor="middle" fontFamily={HAND} fontSize={44} fill={INK}>{title}</text>
-      <text x={530} y={114} textAnchor="middle" fontFamily={HAND} fontSize={23} fill="#7A5A44">{subtitle}</text>
+      <text x={530} y={78} textAnchor="middle" fontFamily={HAND} fontSize={titleFit.size} fill={INK} {...squeeze(titleFit.textLength)}>{title}</text>
+      <text x={530} y={114} textAnchor="middle" fontFamily={HAND} fontSize={subFit.size} fill="#7A5A44" {...squeeze(subFit.textLength)}>{subtitle}</text>
 
       {/* Cross-section */}
       <g transform="translate(400 470) scale(1.55)">
@@ -107,7 +135,9 @@ export const Drawing = memo(function Drawing({ design, ref }: Props) {
       </g>
 
       <g fontFamily={HAND} fontSize={25} fill={INK}>
-        {slots.map((l, i) => <text key={i} x={58} y={l.ly}>{l.label}</text>)}
+        {slots.map((l, i) => (
+          <text key={i} x={LABEL_X} y={l.ly} fontSize={l.size === 25 ? undefined : l.size} {...squeeze(l.textLength)}>{l.label}</text>
+        ))}
         <text x={400} y={560} textAnchor="middle">{`SKAL: ${shell.long.toUpperCase()} CHOKOLADE`}</text>
       </g>
       {/* Arrows: two small filter regions (left and right) instead of one spanning the page. */}
@@ -124,7 +154,7 @@ export const Drawing = memo(function Drawing({ design, ref }: Props) {
 
       <g fontFamily={HAND} fill={INK} textAnchor="middle">
         <text x={780} y={164} fontSize={22}>{colorLine1}</text>
-        <text x={780} y={192} fontSize={22}>{colorLine2}</text>
+        <text x={780} y={192} fontSize={line2Fit.size} {...squeeze(line2Fit.textLength)}>{colorLine2}</text>
         <text x={780} y={578} fontSize={23}>{transferOn ? `TRANSFER: ${transfer.name.toUpperCase()}` : ''}</text>
       </g>
 
