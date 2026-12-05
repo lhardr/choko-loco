@@ -188,7 +188,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 .sketch-col {
   flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 24px;
   position: sticky; top: 16px;
+  /* Never taller than the screen, so the drawing stays in view however full the box gets:
+     the box's card grid scrolls inside its own card instead. */
+  max-height: calc(100dvh - 32px);
 }
+.sketch-col .table { flex: none; }
+.sketch-col .box { flex: 0 1 auto; min-height: 170px; overflow: hidden; }
+.sketch-col .box-grid { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; margin: -2px; }
 
 /* ---------- Narrow: phone and iPad portrait ---------- */
 .is-narrow .header { padding: max(14px, env(safe-area-inset-top)) 16px 14px; gap: 10px 12px; }
@@ -262,3 +268,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 @media (prefers-reduced-motion: reduce) {
   .acc-chev { transition: none; }
 }
+
+/* ---------- Gem billede ---------- */
+.save-wrap { display: contents; }
+.btn-save[aria-busy='true'] { opacity: 0.75; cursor: progress; }
+.save-msg:empty { display: none; }
+.save-msg { flex: 1 0 100%; font-size: 14px; font-weight: 700; color: #F3C6A0; }

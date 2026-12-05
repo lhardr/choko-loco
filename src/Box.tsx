@@ -1,4 +1,4 @@
-import type { Dispatch } from 'react';
+import { useEffect, useRef, type Dispatch } from 'react';
 import { colorOf, flavorOf, formOf, shellOf } from './data';
 import type { Action, BoxItem } from './state';
 
@@ -23,6 +23,14 @@ function BoxCard({ b, onLoad }: { b: BoxItem; onLoad: () => void }) {
 }
 
 export function Box({ box, dispatch }: { box: BoxItem[]; dispatch: Dispatch<Action> }) {
+  // On wide screens the grid scrolls inside its card; show the chocolate that was just added.
+  const grid = useRef<HTMLUListElement>(null);
+  const count = useRef(box.length);
+  useEffect(() => {
+    const g = grid.current;
+    if (g && box.length > count.current && g.scrollHeight > g.clientHeight) g.scrollTop = g.scrollHeight;
+    count.current = box.length;
+  }, [box.length]);
   return (
     <section className="card box" aria-labelledby="box-h">
       <div className="box-head">
@@ -31,7 +39,7 @@ export function Box({ box, dispatch }: { box: BoxItem[]; dispatch: Dispatch<Acti
       </div>
       {box.length === 0 && <p className="box-empty">Æsken er tom. Design en chokolade og tryk på Læg i æsken.</p>}
       {box.length > 0 && (
-        <ul className="box-grid">
+        <ul className="box-grid" ref={grid}>
           {box.map((b) => (
             <BoxCard key={b.key} b={b} onLoad={() => dispatch({ type: 'load', item: b })} />
           ))}

@@ -105,11 +105,44 @@ export interface LayerSlot {
   label: string;
   /** label baseline y in drawing units */
   ly: number;
+  /** label font size and optional squeeze (see textfit.ts) */
+  size: number;
+  textLength?: number;
   arrow: string;
 }
 
+/** Left labels start here; their arrows start this far after the text. */
+export const LABEL_X = 58;
+export const LABEL_SIZE = 25;
+export const LABEL_MIN = 16;
+/** Gap kept between a label and the shell outline (covers the wobble filter's displacement too). */
+const LABEL_GAP = 16;
+
+/** Half the outer width of the cross-section at local height y (0 = base, -H = top). */
+function halfWidth(p: Profile, y: number): number {
+  const u = Math.min(1, Math.max(0, -y / p.H));
+  if (p.k === 'dome') return p.W * Math.sqrt(Math.max(0, 1 - u * u));
+  if (p.k === 'box') return p.W;
+  if (p.k === 'facet') return u <= 0.45 ? p.W : p.W - 0.4 * p.W * (u - 0.45) / 0.55;
+  return p.W + ((p.Wt ?? 0) - p.W) * u;
+}
+
+/**
+ * Leftmost x (drawing units) of the shell outline between drawing heights ya and yb.
+ * When the band is above the shell, the labels may run up to a bit left of the centre line.
+ */
+export function shellLeftX(p: Profile, ya: number, yb: number): number {
+  const lo = Math.max((ya - BY) / S, -p.H), hi = Math.min((yb - BY) / S, 0);
+  if (lo > hi) return CX - 40;
+  let w = 0;
+  for (let i = 0; i <= 8; i++) w = Math.max(w, halfWidth(p, lo + (hi - lo) * i / 8));
+  return CX - w * S;
+}
+
+type Fitter = (text: string, size: number, maxW: number, minSize: number) => { size: number; width: number; textLength?: number };
+
 /** Filling bands (top to bottom) plus their label position and arrow (reference slot()). */
-export function layerSlots(p: Profile, layers: FlavorLayer[]): LayerSlot[] {
+export function layerSlots(p: Profile, layers: FlavorLayer[], fit: Fitter): LayerSlot[] {
   const n = layers.length;
   const wsum = layers.reduce((a, l) => a + (l.w || 1), 0);
   const Hi = p.H - 2 * T;
@@ -118,9 +151,12 @@ export function layerSlots(p: Profile, layers: FlavorLayer[]): LayerSlot[] {
     const h = Hi * (l.w || 1) / wsum, yy = y; y += h;
     const ly = n === 1 ? 330 : 230 + i * (220 / (n - 1));
     const label = l.n.toUpperCase();
-    const endX = 58 + label.length * 12.6 + 12;
+    // Glyphs reach ~0.8 em above and ~0.25 em below the baseline.
+    const maxW = shellLeftX(p, ly - 20, ly + 7) - LABEL_GAP - LABEL_X;
+    const f = fit(label, LABEL_SIZE, maxW, LABEL_MIN);
+    const endX = LABEL_X + f.width + 12;
     const sx = CX - p.W * S * 0.32, sy = BY + (yy + h / 2) * S;
-    return { y: yy, h, c: l.c, crumb: !!l.crumb, label, ly, arrow: `M${endX},${ly - 8} Q${sx - 18},${ly - 10} ${sx},${sy}` };
+    return { y: yy, h, c: l.c, crumb: !!l.crumb, label, ly, size: f.size, textLength: f.textLength, arrow: `M${endX.toFixed(1)},${ly - 8} Q${sx - 18},${ly - 10} ${sx},${sy}` };
   });
 }
 

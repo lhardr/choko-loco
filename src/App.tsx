@@ -3,6 +3,7 @@ import { Box } from './Box';
 import { ApplyButton, FlavorPicker, FormPicker, PaintBuilder, ShellPicker, TransferPicker } from './Controls';
 import { flavorOf, formOf, MAX_PAINT, shellOf, transferOf } from './data';
 import { Drawing } from './Drawing';
+import { SaveImageButton } from './SaveImage';
 import { newKey, randomDesign, useChoko, type Design } from './state';
 
 /** Two columns (iPad landscape, desktop) from this width; below it the phone/iPad-portrait layout. */
@@ -139,6 +140,7 @@ export default function App() {
         </div>
         <div className="header-actions">
           <button type="button" className="btn-surprise" onClick={surprise}>Overrask mig</button>
+          <SaveImageButton design={design} />
           {wide && <button type="button" className="btn-primary" onClick={addToBox}>Læg i æsken</button>}
         </div>
       </header>
