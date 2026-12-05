@@ -142,12 +142,21 @@ export interface LayerSlot {
   c: string;
   crumb: boolean;
   label: string;
-  /** label baseline y in drawing units */
+  /** label anchor y in drawing units (the baseline of a one-line label) */
   ly: number;
-  /** label font size and optional squeeze (see textfit.ts) */
+  /** the label as drawn: one line, or two when one line would fall below LABEL_MIN */
+  lines: LabelLine[];
+  arrow: string;
+}
+
+export interface LabelLine {
+  text: string;
+  /** baseline y in drawing units */
+  y: number;
+  /** font size and optional squeeze (see textfit.ts) */
   size: number;
   textLength?: number;
-  arrow: string;
+  width: number;
 }
 
 /** Left labels start here; their arrows start this far after the text. */
@@ -180,6 +189,41 @@ export function shellLeftX(p: Profile, ya: number, yb: number): number {
 
 type Fitter = (text: string, size: number, maxW: number, minSize: number) => { size: number; width: number; textLength?: number };
 
+/** Room for a label line with baseline y: from LABEL_X to just left of the shell outline. */
+function labelRoom(p: Profile, y: number): number {
+  // Glyphs reach ~0.8 em above and ~0.25 em below the baseline.
+  return shellLeftX(p, y - 20, y + 7) - LABEL_GAP - LABEL_X;
+}
+
+/**
+ * Fit a label at baseline ly. One line when it fits at LABEL_MIN or larger; otherwise it is
+ * wrapped onto two lines (centred on ly) at the word break that keeps the larger size, rather
+ * than squeezing one line below the minimum.
+ */
+export function fitLabel(p: Profile, label: string, ly: number, fit: Fitter): LabelLine[] {
+  const one = fit(label, LABEL_SIZE, labelRoom(p, ly), LABEL_MIN);
+  const words = label.split(' ');
+  if (!one.textLength || words.length < 2) return [{ text: label, y: ly, ...one }];
+  let best: LabelLine[] | null = null, bestScore = -Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+    // Line height ~1 em; the pair is centred on the one-line baseline.
+    const ya = ly - 12, yb = ly + 13;
+    const fa = fit(a, LABEL_SIZE, labelRoom(p, ya), LABEL_MIN), fb = fit(b, LABEL_SIZE, labelRoom(p, yb), LABEL_MIN);
+    // Both lines share one size (the smaller), so the label reads as one piece of lettering.
+    const size = Math.min(fa.size, fb.size);
+    const squeezed = (fa.textLength ? 1 : 0) + (fb.textLength ? 1 : 0);
+    const score = size - squeezed * 100;
+    if (score > bestScore) {
+      bestScore = score;
+      const line = (text: string, y: number, f: { size: number; width: number; textLength?: number }): LabelLine =>
+        ({ text, y, size, width: f.textLength ? f.width : f.width * size / f.size, textLength: f.textLength });
+      best = [line(a, ya, fa), line(b, yb, fb)];
+    }
+  }
+  return best ?? [{ text: label, y: ly, ...one }];
+}
+
 /** Filling bands (top to bottom) plus their label position and arrow (reference slot()). */
 export function layerSlots(p: Profile, layers: FlavorLayer[], fit: Fitter): LayerSlot[] {
   const n = layers.length;
@@ -190,12 +234,10 @@ export function layerSlots(p: Profile, layers: FlavorLayer[], fit: Fitter): Laye
     const h = Hi * (l.w || 1) / wsum, yy = y; y += h;
     const ly = n === 1 ? 330 : 230 + i * (220 / (n - 1));
     const label = l.n.toUpperCase();
-    // Glyphs reach ~0.8 em above and ~0.25 em below the baseline.
-    const maxW = shellLeftX(p, ly - 20, ly + 7) - LABEL_GAP - LABEL_X;
-    const f = fit(label, LABEL_SIZE, maxW, LABEL_MIN);
-    const endX = LABEL_X + f.width + 12;
+    const lines = fitLabel(p, label, ly, fit);
+    const endX = LABEL_X + Math.max(...lines.map((x) => x.width)) + 12;
     const sx = CX - p.W * S * 0.32, sy = BY + (yy + h / 2) * S;
-    return { y: yy, h, c: l.c, crumb: !!l.crumb, label, ly, size: f.size, textLength: f.textLength, arrow: `M${endX.toFixed(1)},${ly - 8} Q${sx - 18},${ly - 10} ${sx},${sy}` };
+    return { y: yy, h, c: l.c, crumb: !!l.crumb, label, ly, lines, arrow: `M${endX.toFixed(1)},${ly - 8} Q${sx - 18},${ly - 10} ${sx},${sy}` };
   });
 }
 
