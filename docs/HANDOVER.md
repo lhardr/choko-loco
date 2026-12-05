@@ -15,7 +15,7 @@ All UI copy is **Danish** (use the exact strings in the reference file). Look: w
 `reference/choko-loco-reference.dc.html` is a working prototype made in Claude Design (a custom component format: `<x-dc>` markup with `{{holes}}`, `<sc-for>`, `<sc-if>`, and a `class Component extends DCLogic` script whose `renderVals()` feeds the template). **Do not try to run that format.** Port it:
 
 - Copy the data tables (FORMS, SHELLS, COLORS, PATTERNS, PLACES, TRANSFERS, FLAVORS) exactly from its script.
-- Copy the geometry exactly: the top-view paths per form, `prof()` (cross-section outer/inner profile per form kind: dome, box, facet, cone), the layer band maths in `renderVals()`, `rng()` (seeded PRNG) and `paintPath()` (one SVG path per paint layer for spatter, swirl, strokes, twist, dots).
+- Copy the geometry exactly: the top-view paths per form, `prof()` (cross-section outer/inner profile per form kind: dome, box, facet, cone), the layer band maths in `renderVals()`, `rng()` (seeded PRNG) and `paintPath()` (one SVG path per paint layer for fuld, spatter, swirl, strokes, twist, dots, with its soft-edge filter), plus the paint filters `soften`, `smear`, `smudge` in `<defs>`.
 - Copy the SVG drawing (viewBox `0 0 1000 640`): defs (wobble filter, arrow marker, transfer-sheet patterns, crumb pattern, clip paths), the cross-section group, the label/arrow groups and the top-view group.
 - Copy the colours, fonts and visual style.
 
@@ -31,7 +31,15 @@ All UI copy is **Danish** (use the exact strings in the reference file). Look: w
 2. **Form**: 11 moulds, each a button with an SVG icon: Dråbe (teardrop, thick at the bottom and pointed at the top), Blød diamant, Hjerte, Halvkugle, Oval halvkugle, Magnet firkant, Magnet diamant, Diamant, Kegle, Kirsebær, Kvart kugle.
 3. **Chokolade til skallen**: Hvid, Mørk and Gold. Ruby is shown but disabled with "udsolgt".
 4. **Mønstre i kakaosmør**: a layered builder.
-   - Choose Mønster (Spatter, Swirl, Strokes, Twist, Dots), Placering (Hele, Venstre, Højre, Top, Bund) and Farve (18 swatches in two groups: "Roxy & Rich, 56 g" and "Roxy Gemstone, 2,5 g og pulver"). Then tap "Påfør …" to add a layer.
+   - Choose Mønster (Fuld farve, Spatter, Swirl, Strokes, Twist, Dots), Placering (Hele, Venstre, Højre, Top, Bund) and Farve (18 swatches in two groups: "Roxy & Rich, 56 g" and "Roxy Gemstone, 2,5 g og pulver"). Then tap "Påfør …" to add a layer.
+   - The patterns must look organic, like real cocoa-butter work, not vector clip-art:
+     - **Fuld farve:** a full coat. "Hele" covers the whole chocolate; a half placement covers that half with a soft dividing edge. Several full coats can be stacked, and a later coat lies underneath the earlier layers (exactly as painting a mould: the first layer applied is drawn last, on top).
+     - **Spatter:** many small dots of mixed size.
+     - **Dots:** a loose grid of round dots.
+     - **Strokes:** wide, tapered, slightly bent brush strokes.
+     - **Swirl:** one broad spiral band widening outwards.
+     - **Twist:** a finger smudge, a wide round dab trailing into a thin curved smear.
+   - Every layer is slightly transparent (0.76–0.9; a full coat 0.95), and its edges are softened by the `soften`, `smear` or `smudge` filter. Overlapping layers should blend visibly.
    - At most 8 layers. The same pattern can be used many times in different colours and placements.
    - Each layer stores its own random seed when it is added, so it never re-randomises afterwards.
    - The first layer applied is the outermost on the finished chocolate, so it is drawn on top. Show "Påførte lag · n af 8" with a Fjern button on each row, plus "Fjern alle".
@@ -52,7 +60,7 @@ All UI copy is **Danish** (use the exact strings in the reference file). Look: w
 - **Viewport:** `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` and `100dvh`, not `100vh`.
 - **Touch:** every tap target ≥ 44 × 44 px; no hover dependency; `touch-action: manipulation`; swatch grid must not cause horizontal scroll.
 - **Text input:** font size ≥ 16 px.
-- **Safari SVG performance:** keep the wobble filter (`feTurbulence` + `feDisplacementMap`) on line art only, not large filled areas, small filter region. If laggy, render paint layers without the filter. Memoise paint paths per layer (`useMemo` keyed on the layer).
+- **Safari SVG performance:** `feTurbulence` + `feDisplacementMap` + blur is expensive on iOS and now runs on up to 8 paint layers. Memoise each layer's path (`useMemo` keyed on the layer). Keep the wobble filter (`wob`) on line art only. If interaction lags on an iPhone, rasterise the finished paint stack once per change to an offscreen canvas / `<img>` and show that instead of re-filtering live SVG. Keep the soft organic look; do not drop the filters as a fix.
 - **Fonts:** self-host Fraunces, Nunito Sans, Gochi Hand (woff2). Æ, Ø, Å must render in Gochi Hand.
 - **Accessibility:** real `<button>` with `aria-pressed`; SVG `role="img"` + descriptive `aria-label`; text contrast ≥ 4.5:1.
 
