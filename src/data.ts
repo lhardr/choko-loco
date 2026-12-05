@@ -66,7 +66,7 @@ const circ = (rx: number, ry: number) =>
   `M${-rx},0 A${rx},${ry} 0 1 0 ${rx},0 A${rx},${ry} 0 1 0 ${-rx},0Z`;
 
 export const FORMS: Form[] = [
-  { id: 'draabe', name: 'Dråbe', top: 'M0,-98 C18,-68 72,-16 72,24 C72,64 40,88 0,88 C-40,88 -72,64 -72,24 C-72,-16 -18,-68 0,-98Z', p: { k: 'dome', W: 82, H: 72 } },
+  { id: 'draabe', name: 'Dråbe', top: 'M0,-102 C24,-74 57,-38 57,8 C57,58 30,96 0,96 C-30,96 -57,58 -57,8 C-57,-38 -24,-74 0,-102Z', p: { k: 'dome', W: 64, H: 66 } },
   { id: 'bloed', name: 'Blød diamant', top: 'M-70,-70 H40 Q70,-70 70,-40 V70 H-40 Q-70,70 -70,40 Z', p: { k: 'box', W: 85, H: 60, r: 16 } },
   { id: 'hjerte', name: 'Hjerte', top: 'M0,72 C-60,30 -95,-5 -85,-40 C-75,-80 -20,-85 0,-48 C20,-85 75,-80 85,-40 C95,-5 60,30 0,72Z', p: { k: 'dome', W: 90, H: 68 } },
   { id: 'halv1', name: 'Halvkugle', top: circ(85, 85), p: { k: 'dome', W: 88, H: 85 } },
