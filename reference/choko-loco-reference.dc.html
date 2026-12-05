@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>Harders Choko Loco Designer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Nunito+Sans:wght@400;600;700;800&family=Gochi+Hand&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#1E3528}
+a{color:#8E1F24}a:hover{color:#6B1519}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #D9A441;outline-offset:2px}
+button:disabled{cursor:not-allowed}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #1E3528; font-family: 'Nunito Sans', system-ui, sans-serif; color: #2A1A12">
+
+  <header style="max-width: 1400px; margin: 0 auto; padding: 36px 32px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; color: #F6EEDC">
+    <svg width="64" height="64" viewBox="-32 -32 64 64" aria-hidden="true" style="flex: none">
+      <g stroke="#D9A441" stroke-width="2.4" stroke-linecap="round" fill="none">
+        <path d="M0,-28 V28 M-24,-14 L24,14 M-24,14 L24,-14"></path>
+        <path d="M-6,-22 L0,-16 L6,-22 M-6,22 L0,16 L6,22 M-22,-5 L-14,-8 L-16,-16 M22,5 L14,8 L16,16 M-22,5 L-14,8 L-16,16 M22,-5 L14,-8 L16,-16"></path>
+      </g>
+    </svg>
+    <div style="flex: 1 1 420px; min-width: 0">
+      <div style="font-family: 'Gochi Hand', cursive; font-size: 22px; color: #D9A441; letter-spacing: 0.5px">Julebatch 2026 · Valby</div>
+      <h1 style="margin: 2px 0 6px; font-family: 'Fraunces', Georgia, serif; font-weight: 700; font-size: 48px; line-height: 1.05; letter-spacing: -0.5px">Harders Choko Loco Designer</h1>
+      <p style="margin: 0; font-size: 17px; line-height: 1.5; color: #E4D8BF; max-width: 640px">Vælg form, chokolade, farver og fyld. Så tegner vi din chokolade i skitsebogen, og du kan lægge den i æsken.</p>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap">
+      <button onClick="{{surprise}}" style="min-height: 48px; padding: 0 20px; border-radius: 999px; border: 2px solid #D9A441; background: transparent; color: #F6EEDC; font-size: 16px; font-weight: 700">Overrask mig</button>
+      <button onClick="{{addToBox}}" style="min-height: 48px; padding: 0 22px; border-radius: 999px; border: 2px solid #A8262C; background: #A8262C; color: #FFF8EC; font-size: 16px; font-weight: 800">Læg i æsken</button>
+    </div>
+  </header>
+
+  <main style="max-width: 1400px; margin: 0 auto; padding: 0 32px 48px; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+
+    <section aria-label="Vælg din chokolade" style="flex: 1 1 380px; max-width: 470px; min-width: 0; background: #FBF4E4; border-radius: 18px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.25)">
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <label for="choko-navn" style="font-size: 13px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #8E1F24">Navn på kreationen</label>
+        <input id="choko-navn" type="text" value="{{name}}" onChange="{{setName}}" placeholder="fx Mormors juleguf" style="min-height: 46px; padding: 0 14px; border-radius: 10px; border: 2px solid #D8C7A4; background: #FFFDF7; font-size: 16px; font-family: inherit; color: #2A1A12">
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="font-size: 13px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #8E1F24">1 · Form</div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{forms}}" as="f" hint-placeholder-count="12">
+            <button onClick="{{f.pick}}" aria-pressed="{{f.sel}}" style="min-height: 88px; padding: 8px 4px; border-radius: 12px; border: 2px solid {{f.border}}; background: {{f.bg}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px">
+              <svg width="38" height="38" viewBox="-110 -110 220 220" aria-hidden="true"><path d="{{f.top}}" fill="{{f.iconFill}}"></path></svg>
+              <span style="font-size: 12px; font-weight: 700; line-height: 1.2; color: #2A1A12; text-align: center">{{f.name}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="font-size: 13px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #8E1F24">2 · Chokolade til skallen</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{shells}}" as="s" hint-placeholder-count="4">
+            <button onClick="{{s.pick}}" disabled="{{s.disabled}}" aria-pressed="{{s.sel}}" style="min-height: 46px; padding: 0 14px 0 10px; border-radius: 999px; border: 2px solid {{s.border}}; background: {{s.bg}}; display: flex; align-items: center; gap: 8px; opacity: {{s.op}}">
+              <span style="width: 22px; height: 22px; border-radius: 50%; background: {{s.hex}}; border: 1px solid rgba(0,0,0,0.25)"></span>
+              <span style="font-size: 15px; font-weight: 700; color: #2A1A12">{{s.name}}</span>
+              <span style="font-size: 12px; color: #6B5444">{{s.note}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="font-size: 13px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #8E1F24">3 · Mønstre i kakaosmør</div>
+        <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #6B5444">Byg mønstret op lag for lag, som i formen. Det første lag du påfører, ligger yderst på chokoladen.</p>
+        <div style="font-size: 12px; font-weight: 700; color: #6B5444; margin-top: 2px">Mønster</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{patterns}}" as="m" hint-placeholder-count="5">
+            <button onClick="{{m.pick}}" aria-pressed="{{m.sel}}" style="min-height: 44px; padding: 0 14px; border-radius: 999px; border: 2px solid {{m.border}}; background: {{m.bg}}; font-size: 15px; font-weight: 700; color: #2A1A12">{{m.name}}</button>
+          </sc-for>
+        </div>
+        <div style="font-size: 12px; font-weight: 700; color: #6B5444; margin-top: 2px">Placering</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{places}}" as="m" hint-placeholder-count="5">
+            <button onClick="{{m.pick}}" aria-pressed="{{m.sel}}" style="min-height: 44px; padding: 0 14px; border-radius: 999px; border: 2px solid {{m.border}}; background: {{m.bg}}; font-size: 15px; font-weight: 700; color: #2A1A12">{{m.name}}</button>
+          </sc-for>
+        </div>
+        <div style="font-size: 12px; font-weight: 700; color: #6B5444; margin-top: 2px">Farve · Roxy &amp; Rich, 56 g</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{colorsRoxy}}" as="c" hint-placeholder-count="10">
+            <button onClick="{{c.pick}}" aria-pressed="{{c.sel}}" style="min-height: 44px; padding: 4px 8px; border-radius: 10px; border: 2px solid {{c.border}}; background: {{c.bg}}; display: flex; align-items: center; gap: 8px; text-align: left">
+              <span style="flex: none; width: 26px; height: 26px; border-radius: 50%; background: {{c.hex}}; border: 1px solid rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: {{c.badgeInk}}">{{c.badge}}</span>
+              <span style="font-size: 13px; font-weight: 600; line-height: 1.2; color: #2A1A12">{{c.name}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="font-size: 12px; font-weight: 700; color: #6B5444; margin-top: 4px">Roxy Gemstone, 2,5 g og pulver</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{colorsGem}}" as="c" hint-placeholder-count="8">
+            <button onClick="{{c.pick}}" aria-pressed="{{c.sel}}" style="min-height: 44px; padding: 4px 8px; border-radius: 10px; border: 2px solid {{c.border}}; background: {{c.bg}}; display: flex; align-items: center; gap: 8px; text-align: left">
+              <span style="flex: none; width: 26px; height: 26px; border-radius: 50%; background: {{c.hex}}; border: 1px solid rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: {{c.badgeInk}}">{{c.badge}}</span>
+              <span style="font-size: 13px; font-weight: 600; line-height: 1.2; color: #2A1A12">{{c.name}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <button onClick="{{applyPaint}}" disabled="{{paintFull}}" style="margin-top: 6px; min-height: 50px; padding: 0 18px; border-radius: 12px; border: 2px solid #1E3528; background: #1E3528; color: #FBF4E4; font-size: 16px; font-weight: 800; opacity: {{applyOp}}">Påfør {{applyLabel}}</button>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 4px">
+          <div style="font-size: 12px; font-weight: 700; color: #6B5444">Påførte lag · {{paintCount}} af 8</div>
+          <button onClick="{{clearPaint}}" style="min-height: 36px; padding: 0 12px; border-radius: 999px; border: 2px solid #D8C7A4; background: transparent; font-size: 13px; font-weight: 700; color: #6B5444">Fjern alle</button>
+        </div>
+        <sc-if value="{{paintEmpty}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; font-size: 13px; color: #6B5444">Ingen lag endnu. Chokoladen er blank.</p>
+        </sc-if>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <sc-for list="{{paintRows}}" as="r" hint-placeholder-count="2">
+            <div style="display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 10px; border-radius: 10px; background: #FFFDF7; border: 1px solid #E6D8B8">
+              <span style="font-size: 13px; font-weight: 800; color: #8E1F24; width: 18px">{{r.num}}</span>
+              <span style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: {{r.hex}}; border: 1px solid rgba(0,0,0,0.25)"></span>
+              <span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: #2A1A12">{{r.text}}</span>
+              <button onClick="{{r.remove}}" aria-label="{{r.removeLabel}}" style="min-height: 36px; padding: 0 12px; border-radius: 999px; border: 2px solid #D8C7A4; background: transparent; font-size: 13px; font-weight: 700; color: #8E1F24">Fjern</button>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="font-size: 13px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #8E1F24">4 · Transfer sheet</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{transfers}}" as="t" hint-placeholder-count="4">
+            <button onClick="{{t.pick}}" aria-pressed="{{t.sel}}" style="min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid {{t.border}}; background: {{t.bg}}; font-size: 15px; font-weight: 700; color: #2A1A12">{{t.name}}</button>
+          </sc-for>
+        </div>
+        <sc-if value="{{transferHint}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #6B5444">Transfer sheets bruges med magnetformene. Vælg Magnet (firkant) eller Magnet (diamant) for at få mønstret på.</p>
+        </sc-if>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="font-size: 13px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #8E1F24">5 · Smag</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{flavors}}" as="v" hint-placeholder-count="9">
+            <button onClick="{{v.pick}}" aria-pressed="{{v.sel}}" style="min-height: 64px; padding: 8px 12px; border-radius: 12px; border: 2px solid {{v.border}}; background: {{v.bg}}; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; text-align: left">
+              <span style="font-size: 15px; font-weight: 800; line-height: 1.2; color: #2A1A12">{{v.name}}</span>
+              <span style="font-size: 12px; line-height: 1.3; color: #6B5444">{{v.sub}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Skitsebogen" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+      <div style="background: #7A4A2A; border-radius: 18px; padding: 28px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), 0 10px 30px rgba(0,0,0,0.3)">
+        <div style="position: relative; background: #FBF5E6; border-radius: 6px 14px 14px 6px; box-shadow: 0 14px 28px rgba(40,20,5,0.45), -6px 0 0 #2A1F1A, 0 6px 0 #E9DFC8; overflow: hidden">
+          <div style="position: absolute; left: 34px; top: 0; bottom: 0; width: 14px; background: #A8262C; opacity: 0.9"></div>
+          <svg viewBox="0 0 1000 640" role="img" aria-label="{{ariaDrawing}}" style="display: block; width: 100%; height: auto; position: relative">
+            <defs>
+              <filter id="wob" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="7"></feTurbulence>
+                <feDisplacementMap in="SourceGraphic" scale="5"></feDisplacementMap>
+              </filter>
+              <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"></feGaussianBlur></filter>
+              <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
+              <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+                <path d="M1,1 L9,5 L1,9" fill="none" stroke="#2A1F1A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+              </marker>
+              <pattern id="pat-mist" width="46" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+                <ellipse cx="14" cy="14" rx="11" ry="5" fill="#6E8B3D" transform="rotate(-35 14 14)"></ellipse>
+                <ellipse cx="25" cy="18" rx="11" ry="5" fill="#86A04B" transform="rotate(30 25 18)"></ellipse>
+                <circle cx="20" cy="22" r="3.4" fill="#A3262E"></circle><circle cx="24" cy="25" r="3" fill="#A3262E"></circle>
+                <ellipse cx="38" cy="38" rx="10" ry="4.5" fill="#6E8B3D" transform="rotate(20 38 38)"></ellipse>
+                <circle cx="8" cy="38" r="3" fill="#A3262E"></circle>
+              </pattern>
+              <pattern id="pat-gave" width="28" height="24" patternUnits="userSpaceOnUse">
+                <path d="M0,0 L14,0 L7,12Z" fill="#B23A3F"></path><path d="M14,0 L28,0 L21,12Z" fill="#8FA878"></path>
+                <path d="M7,12 L21,12 L14,24Z" fill="#B23A3F"></path><path d="M0,12 L7,12 L0,24Z M28,12 L21,12 L28,24Z" fill="#8FA878"></path>
+              </pattern>
+              <pattern id="pat-kugle" width="40" height="40" patternUnits="userSpaceOnUse">
+                <circle cx="12" cy="14" r="8" fill="#B9622A"></circle><rect x="9" y="4" width="6" height="3" fill="#D9A441"></rect>
+                <path d="M5,14 H19" stroke="#E8B04A" stroke-width="1.5"></path>
+                <path d="M30,28 l0,-7 M30,28 l0,7 M30,28 l-6,-3.5 M30,28 l6,3.5 M30,28 l-6,3.5 M30,28 l6,-3.5" stroke="#E0A23A" stroke-width="1.6" stroke-linecap="round"></path>
+              </pattern>
+              <pattern id="pat-crumb" width="14" height="12" patternUnits="userSpaceOnUse">
+                <circle cx="3" cy="3" r="1.8" fill="#5C3A1E"></circle><circle cx="10" cy="7" r="2.2" fill="#E3C79A"></circle><circle cx="5" cy="10" r="1.4" fill="#5C3A1E"></circle>
+              </pattern>
+              <clipPath id="inner-cut"><path d="{{innerPath}}"></path></clipPath>
+              <clipPath id="top-cut"><path d="{{topPath}}"></path></clipPath>
+            </defs>
+
+            <text x="530" y="78" text-anchor="middle" font-family="Gochi Hand, cursive" font-size="44" fill="#2A1F1A">{{title}}</text>
+            <text x="530" y="114" text-anchor="middle" font-family="Gochi Hand, cursive" font-size="23" fill="#7A5A44">{{subtitle}}</text>
+
+            <g transform="translate(400 470) scale(1.55)">
+              <ellipse cx="0" cy="4" rx="{{shadowRx}}" ry="7" fill="#5A3A20" opacity="0.14" filter="url(#soft)"></ellipse>
+              <g filter="url(#wob)">
+                <path d="{{outerPath}}" fill="{{shellHex}}" stroke="#2A1F1A" stroke-width="1.6" stroke-linejoin="round"></path>
+                <g clip-path="url(#inner-cut)">
+                  <rect x="-110" y="{{l0.y}}" width="220" height="{{l0.h}}" fill="{{l0.c}}"></rect>
+                  <rect x="-110" y="{{l0.y}}" width="220" height="{{l0.h}}" fill="url(#pat-crumb)" opacity="{{l0.crumb}}"></rect>
+                  <rect x="-110" y="{{l1.y}}" width="220" height="{{l1.h}}" fill="{{l1.c}}"></rect>
+                  <rect x="-110" y="{{l1.y}}" width="220" height="{{l1.h}}" fill="url(#pat-crumb)" opacity="{{l1.crumb}}"></rect>
+                  <rect x="-110" y="{{l2.y}}" width="220" height="{{l2.h}}" fill="{{l2.c}}"></rect>
+                  <rect x="-110" y="{{l2.y}}" width="220" height="{{l2.h}}" fill="url(#pat-crumb)" opacity="{{l2.crumb}}"></rect>
+                  <rect x="-110" y="{{l3.y}}" width="220" height="{{l3.h}}" fill="{{l3.c}}"></rect>
+                  <rect x="-110" y="{{l3.y}}" width="220" height="{{l3.h}}" fill="url(#pat-crumb)" opacity="{{l3.crumb}}"></rect>
+                </g>
+                <path d="{{innerPath}}" fill="none" stroke="#2A1F1A" stroke-width="0.9" opacity="0.7"></path>
+              </g>
+            </g>
+
+            <g font-family="Gochi Hand, cursive" font-size="25" fill="#2A1F1A">
+              <text x="58" y="{{l0.ly}}">{{l0.label}}</text>
+              <text x="58" y="{{l1.ly}}">{{l1.label}}</text>
+              <text x="58" y="{{l2.ly}}">{{l2.label}}</text>
+              <text x="58" y="{{l3.ly}}">{{l3.label}}</text>
+              <text x="400" y="560" text-anchor="middle">{{shellLabel}}</text>
+            </g>
+            <g fill="none" stroke="#2A1F1A" stroke-width="2" stroke-linecap="round" marker-end="url(#ah)" filter="url(#wob)">
+              <path d="{{l0.arrow}}" opacity="{{l0.aop}}"></path>
+              <path d="{{l1.arrow}}" opacity="{{l1.aop}}"></path>
+              <path d="{{l2.arrow}}" opacity="{{l2.aop}}"></path>
+              <path d="{{l3.arrow}}" opacity="{{l3.aop}}"></path>
+              <path d="{{shellArrow}}"></path>
+              <path d="M772,206 Q748,236 764,262" opacity="{{colorArrowOp}}"></path>
+              <path d="M780,548 Q800,530 786,512" opacity="{{transferArrowOp}}"></path>
+            </g>
+
+            <g font-family="Gochi Hand, cursive" fill="#2A1F1A" text-anchor="middle">
+              <text x="780" y="164" font-size="22">{{colorLine1}}</text>
+              <text x="780" y="192" font-size="22">{{colorLine2}}</text>
+              <text x="780" y="578" font-size="23">{{transferLabel}}</text>
+            </g>
+
+            <g transform="translate(780 388) scale(1.12)">
+              <path d="{{topPath}}" fill="#5A3A20" opacity="0.2" transform="translate(9 13)" filter="url(#soft)"></path>
+              <g filter="url(#wob)">
+                <path d="{{topPath}}" fill="{{shellHex}}"></path>
+                <g clip-path="url(#top-cut)">
+                  <rect x="-120" y="-120" width="240" height="240" fill="{{transferFill}}" opacity="0.9"></rect>
+                  <path d="{{q0.d}}" fill="{{q0.fill}}" stroke="{{q0.stroke}}" stroke-width="{{q0.sw}}" stroke-linecap="round" stroke-linejoin="round" opacity="{{q0.op}}"></path>
+                  <path d="{{q1.d}}" fill="{{q1.fill}}" stroke="{{q1.stroke}}" stroke-width="{{q1.sw}}" stroke-linecap="round" stroke-linejoin="round" opacity="{{q1.op}}"></path>
+                  <path d="{{q2.d}}" fill="{{q2.fill}}" stroke="{{q2.stroke}}" stroke-width="{{q2.sw}}" stroke-linecap="round" stroke-linejoin="round" opacity="{{q2.op}}"></path>
+                  <path d="{{q3.d}}" fill="{{q3.fill}}" stroke="{{q3.stroke}}" stroke-width="{{q3.sw}}" stroke-linecap="round" stroke-linejoin="round" opacity="{{q3.op}}"></path>
+                  <path d="{{q4.d}}" fill="{{q4.fill}}" stroke="{{q4.stroke}}" stroke-width="{{q4.sw}}" stroke-linecap="round" stroke-linejoin="round" opacity="{{q4.op}}"></path>
+                  <path d="{{q5.d}}" fill="{{q5.fill}}" stroke="{{q5.stroke}}" stroke-width="{{q5.sw}}" stroke-linecap="round" stroke-linejoin="round" opacity="{{q5.op}}"></path>
+                  <path d="{{q6.d}}" fill="{{q6.fill}}" stroke="{{q6.stroke}}" stroke-width="{{q6.sw}}" stroke-linecap="round" stroke-linejoin="round" opacity="{{q6.op}}"></path>
+                  <path d="{{q7.d}}" fill="{{q7.fill}}" stroke="{{q7.stroke}}" stroke-width="{{q7.sw}}" stroke-linecap="round" stroke-linejoin="round" opacity="{{q7.op}}"></path>
+                  <g stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="{{ridgeOp}}">
+                    <path d="M0,0 L0,-72 M0,0 L51,-51 M0,0 L72,0 M0,0 L51,51 M0,0 L0,72 M0,0 L-51,51 M0,0 L-72,0 M0,0 L-51,-51" opacity="0.35"></path>
+                  </g>
+                  <g fill="none" stroke="#FFFFFF" stroke-width="3" opacity="{{cherryOp}}">
+                    <circle cx="-18" cy="20" r="22" opacity="0.4"></circle><circle cx="22" cy="24" r="20" opacity="0.4"></circle>
+                    <path d="M-14,0 Q-4,-40 18,-52 M20,6 Q16,-30 18,-52" opacity="0.4"></path>
+                  </g>
+                  <ellipse cx="-34" cy="-40" rx="30" ry="13" fill="#FFFFFF" opacity="0.38" transform="rotate(-32 -34 -40)"></ellipse>
+                </g>
+                <path d="{{topPath}}" fill="none" stroke="#2A1F1A" stroke-width="1.6" stroke-linejoin="round"></path>
+              </g>
+            </g>
+
+            <text x="940" y="620" text-anchor="end" font-family="Gochi Hand, cursive" font-size="18" fill="#9A7E66">harder choco loco · 2026</text>
+          </svg>
+        </div>
+      </div>
+
+      <div style="background: #FBF4E4; border-radius: 18px; padding: 22px 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px">
+          <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 26px; color: #1E3528">Æsken · {{boxCount}} stk.</h2>
+          <button onClick="{{clearBox}}" style="min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid #D8C7A4; background: transparent; font-size: 14px; font-weight: 700; color: #6B5444">Tøm æsken</button>
+        </div>
+        <sc-if value="{{boxEmpty}}" hint-placeholder-val="{{ true }}">
+          <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #6B5444">Æsken er tom. Design en chokolade og tryk på Læg i æsken.</p>
+        </sc-if>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px">
+          <sc-for list="{{box}}" as="b" hint-placeholder-count="0">
+            <div style="background: #FFFDF7; border: 2px solid #E6D8B8; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+              <svg width="72" height="72" viewBox="-115 -115 230 230" aria-hidden="true">
+                <path d="{{b.top}}" fill="{{b.shellHex}}" stroke="#2A1F1A" stroke-width="5"></path>
+                <path d="{{b.top}}" fill="none" stroke="{{b.c1}}" stroke-width="22" opacity="0.85" transform="scale(0.62)"></path>
+                <path d="{{b.top}}" fill="{{b.c2}}" opacity="0.85" transform="scale(0.3)"></path>
+              </svg>
+              <div style="font-family: 'Gochi Hand', cursive; font-size: 19px; line-height: 1.1; color: #2A1F1A">{{b.title}}</div>
+              <div style="font-size: 12px; line-height: 1.35; color: #6B5444">{{b.meta}}</div>
+              <button onClick="{{b.load}}" style="min-height: 36px; padding: 0 12px; border-radius: 999px; border: 2px solid #1E3528; background: transparent; font-size: 13px; font-weight: 700; color: #1E3528">Vis igen</button>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const circ = (rx, ry) => `M${-rx},0 A${rx},${ry} 0 1 0 ${rx},0 A${rx},${ry} 0 1 0 ${-rx},0Z`;
+    this.FORMS = [
+      { id: 'draabe', name: 'Dråbe', top: 'M0,-98 C18,-68 72,-16 72,24 C72,64 40,88 0,88 C-40,88 -72,64 -72,24 C-72,-16 -18,-68 0,-98Z', p: { k: 'dome', W: 82, H: 72 } },
+      { id: 'bloed', name: 'Blød diamant', top: 'M-70,-70 H40 Q70,-70 70,-40 V70 H-40 Q-70,70 -70,40 Z', p: { k: 'box', W: 85, H: 60, r: 16 } },
+      { id: 'hjerte', name: 'Hjerte', top: 'M0,72 C-60,30 -95,-5 -85,-40 C-75,-80 -20,-85 0,-48 C20,-85 75,-80 85,-40 C95,-5 60,30 0,72Z', p: { k: 'dome', W: 90, H: 68 } },
+      { id: 'halv1', name: 'Halvkugle', top: circ(85, 85), p: { k: 'dome', W: 88, H: 85 } },
+      { id: 'oval', name: 'Oval halvkugle', top: circ(62, 85), p: { k: 'dome', W: 66, H: 100 } },
+      { id: 'magnet', name: 'Magnet firkant', top: 'M-72,-72 H72 V72 H-72Z', p: { k: 'box', W: 85, H: 52, r: 4 }, magnet: true },
+      { id: 'magnetd', name: 'Magnet diamant', top: 'M0,-96 L70,0 L0,96 L-70,0Z', p: { k: 'box', W: 85, H: 52, r: 4 }, magnet: true },
+      { id: 'diamant', name: 'Diamant', top: 'M-46,-80 L46,-80 L92,0 L46,80 L-46,80 L-92,0Z', p: { k: 'facet', W: 92, H: 85 } },
+      { id: 'kegle', name: 'Kegle', top: circ(72, 72), p: { k: 'cone', W: 82, Wt: 48, H: 95 } },
+      { id: 'kirsebaer', name: 'Kirsebær', top: circ(80, 80), p: { k: 'dome', W: 84, H: 80 } },
+      { id: 'kvart', name: 'Kvart kugle', top: circ(92, 92), p: { k: 'dome', W: 100, H: 50 } }
+    ];
+    this.SHELLS = [
+      { id: 'hvid', name: 'Hvid', hex: '#F2E6CC', long: 'hvid' },
+      { id: 'moerk', name: 'Mørk', hex: '#3E2418', long: 'mørk' },
+      { id: 'gold', name: 'Gold', hex: '#C98B45', long: 'gold' },
+      { id: 'ruby', name: 'Ruby', hex: '#B5545F', long: 'ruby', out: true }
+    ];
+    this.COLORS = [
+      { id: 'burgundy', name: 'Burgundy Ruby', hex: '#7A1F35', g: 'roxy' },
+      { id: 'blueopal', name: 'Blue Opal', hex: '#4F8FB8', g: 'roxy' },
+      { id: 'bluespinel', name: 'Blue Spinel', hex: '#2B4C8C', g: 'roxy' },
+      { id: 'bronze', name: 'Spiced Bronze', hex: '#8C5A2B', g: 'roxy' },
+      { id: 'honeygold', name: 'Honey Gold', hex: '#D4A23A', g: 'roxy' },
+      { id: 'calcite', name: 'Green Calcite', hex: '#6FA86A', g: 'roxy' },
+      { id: 'jasper', name: 'Yellow Jasper', hex: '#E3B93C', g: 'roxy' },
+      { id: 'sangria', name: 'Sangria Red', hex: '#B3263A', g: 'roxy' },
+      { id: 'garnet', name: 'Purple Garnet', hex: '#5E2D5A', g: 'roxy' },
+      { id: 'nightblue', name: 'Night Blue', hex: '#1D2A4F', g: 'roxy' },
+      { id: 'gemgold', name: 'Honey Gold (gem)', hex: '#E0B04E', g: 'gem' },
+      { id: 'rhodonite', name: 'Pink Rhodonite', hex: '#D77C93', g: 'gem' },
+      { id: 'jade', name: 'Purple Jade', hex: '#8B6BA8', g: 'gem' },
+      { id: 'navy', name: 'Navy Blue Diamond', hex: '#24356B', g: 'gem' },
+      { id: 'copper', name: 'Antique Copper', hex: '#A8613A', g: 'gem' },
+      { id: 'pgreen', name: 'Grøn pulver', hex: '#3E7D3E', g: 'gem' },
+      { id: 'pblack', name: 'Sort pulver', hex: '#1B1B1B', g: 'gem' },
+      { id: 'pwhite', name: 'Hvid pulver', hex: '#FAFAF5', g: 'gem' }
+    ];
+    this.PATTERNS = [
+      { id: 'spatter', name: 'Spatter' },
+      { id: 'swirl', name: 'Swirl' },
+      { id: 'strokes', name: 'Strokes' },
+      { id: 'twist', name: 'Twist' },
+      { id: 'dots', name: 'Dots' }
+    ];
+    this.PLACES = [
+      { id: 'hele', name: 'Hele', box: [-95, 95, -95, 95] },
+      { id: 'venstre', name: 'Venstre', box: [-95, -5, -95, 95] },
+      { id: 'hoejre', name: 'Højre', box: [5, 95, -95, 95] },
+      { id: 'top', name: 'Top', box: [-95, 95, -95, -5] },
+      { id: 'bund', name: 'Bund', box: [-95, 95, 5, 95] }
+    ];
+    this.TRANSFERS = [
+      { id: 'ingen', name: 'Ingen' },
+      { id: 'mist', name: 'Mistelten' },
+      { id: 'gave', name: 'Gavepapir' },
+      { id: 'kugle', name: 'Julekugle' }
+    ];
+    this.FLAVORS = [
+      { id: 'salt', name: 'Saltkaramel', layers: [{ n: 'Saltkaramel', c: '#C47A2C' }] },
+      { id: 'blue', name: 'Blueberry cheesecake', layers: [{ n: 'Blåbærganache', c: '#5A3768' }, { n: 'Cheesecake-midte', c: '#F2E6C4' }, { n: 'Crumble', c: '#B8864E', crumb: true, w: 0.7 }] },
+      { id: 'kirs', name: 'Kirsebær', layers: [{ n: 'Kirsebærganache', c: '#8C1D2E' }, { n: 'Marcipan', c: '#E9D7AA' }] },
+      { id: 'yuzu', name: 'Yuzu saltkaramel', layers: [{ n: 'Yuzu-saltkaramel', c: '#DDA334' }] },
+      { id: 'pear', name: 'Prickly pear nut crumble', layers: [{ n: 'Pæregelé', c: '#CFCB6E' }, { n: 'Nøddecrumble', c: '#94643A', crumb: true, w: 0.8 }] },
+      { id: 'pina', name: 'Pina colada', layers: [{ n: 'Ananasgelé', c: '#F0C541' }, { n: 'Rom-kokos-ganache', c: '#F3ECDD' }] },
+      { id: 'lakr', name: 'Lakridskaramel', layers: [{ n: 'Lakridskaramel', c: '#2B2320' }] },
+      { id: 'rosm', name: 'Rosmarin med saltmarcipan', layers: [{ n: 'Rosmaringanache', c: '#8DA176' }, { n: 'Saltmarcipan', c: '#E4D0A3' }] },
+      { id: 'hind', name: 'Hindbærganache', layers: [{ n: 'Hindbærganache', c: '#C0335A' }] }
+    ];
+    this.state = {
+      form: 'halv1', shell: 'moerk', transfer: 'ingen', flavor: 'pina', name: '', box: [],
+      bPattern: 'strokes', bPlace: 'hele', bColor: 'blueopal',
+      paint: [
+        { key: 1, pattern: 'spatter', color: 'pwhite', place: 'hele', seed: 11 },
+        { key: 2, pattern: 'strokes', color: 'blueopal', place: 'venstre', seed: 23 },
+        { key: 3, pattern: 'strokes', color: 'navy', place: 'hoejre', seed: 37 }
+      ]
+    };
+  }
+
+  prof(p, t) {
+    const y0 = -t, top = -(p.H - t);
+    if (p.k === 'dome') { const W = p.W - t, ry = p.H - 2 * t; return `M${-W},${y0} A${W},${ry} 0 0 1 ${W},${y0} Z`; }
+    if (p.k === 'box') { const W = p.W - t, r = Math.max(p.r - t / 2, 2); return `M${-W},${y0} V${top + r} Q${-W},${top} ${-W + r},${top} H${W - r} Q${W},${top} ${W},${top + r} V${y0} Z`; }
+    if (p.k === 'facet') { const W = p.W - t, mid = y0 + (top - y0) * 0.45; return `M${-W},${y0} V${mid} L${-W * 0.6},${top} H${W * 0.6} L${W},${mid} V${y0} Z`; }
+    const Wb = p.W - t, Wt = p.Wt - t * 0.6; return `M${-Wb},${y0} L${-Wt},${top} H${Wt} L${Wb},${y0} Z`;
+  }
+
+  rng(seed) {
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+
+  // One paint layer becomes one SVG path (fill or stroke) inside the 200x200 top view.
+  paintPath(layer, hex) {
+    const r = this.rng(layer.seed);
+    const place = this.PLACES.find((p) => p.id === layer.place) || this.PLACES[0];
+    const [x0, x1, y0, y1] = place.box;
+    const whole = place.id === 'hele';
+    const rx = () => x0 + r() * (x1 - x0), ry = () => y0 + r() * (y1 - y0);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const f = (n) => n.toFixed(1);
+    const dot = (x, y, rad) => `M${f(x - rad)},${f(y)} a${f(rad)},${f(rad)} 0 1 0 ${f(2 * rad)},0 a${f(rad)},${f(rad)} 0 1 0 ${f(-2 * rad)},0`;
+    const filled = (d) => ({ d, fill: hex, stroke: 'none', sw: 0, op: 0.96 });
+    const stroked = (d, sw) => ({ d, fill: 'none', stroke: hex, sw, op: 0.96 });
+    if (layer.pattern === 'spatter') {
+      let d = '';
+      const n = whole ? 55 : 32;
+      for (let i = 0; i < n; i++) d += dot(rx(), ry(), 0.9 + Math.pow(r(), 3) * 6);
+      return filled(d);
+    }
+    if (layer.pattern === 'dots') {
+      let d = '';
+      for (let x = x0 + 16; x < x1; x += 34) for (let y = y0 + 16; y < y1; y += 34) {
+        if (r() < 0.12) continue;
+        d += dot(x + (r() - 0.5) * 10, y + (r() - 0.5) * 10, 6 + r() * 3);
+      }
+      return filled(d);
+    }
+    if (layer.pattern === 'strokes') {
+      let d = '';
+      const n = whole ? 5 : 3;
+      for (let i = 0; i < n; i++) {
+        const a = (-40 + (r() - 0.5) * 30) * Math.PI / 180, L = 80 + r() * 80, w = 7 + r() * 10;
+        const c = [rx(), ry()], u = [Math.cos(a), Math.sin(a)], nn = [-u[1], u[0]];
+        const A = [c[0] - u[0] * L / 2, c[1] - u[1] * L / 2], B = [c[0] + u[0] * L / 2, c[1] + u[1] * L / 2];
+        d += `M${f(A[0])},${f(A[1])} Q${f(c[0] + nn[0] * w)},${f(c[1] + nn[1] * w)} ${f(B[0])},${f(B[1])} Q${f(c[0] - nn[0] * w * 0.5)},${f(c[1] - nn[1] * w * 0.5)} ${f(A[0])},${f(A[1])}Z `;
+      }
+      return filled(d);
+    }
+    if (layer.pattern === 'swirl') {
+      const sx = cx + (r() - 0.5) * 16, sy = cy + (r() - 0.5) * 16;
+      const scale = whole ? 1 : 0.55, a0 = r() * Math.PI * 2;
+      let d = '';
+      for (let th = 0; th <= 5 * Math.PI; th += 0.22) {
+        const rad = (3 + 5.2 * th) * scale;
+        d += (d ? ' L' : 'M') + `${f(sx + Math.cos(th + a0) * rad)},${f(sy + Math.sin(th + a0) * rad)}`;
+      }
+      return stroked(d, 5);
+    }
+    // twist: a finger dabbed and turned, a thick round-ended crescent
+    let d = '';
+    const n = whole ? 3 : 1;
+    for (let i = 0; i < n; i++) {
+      const tx = n === 1 ? cx + (r() - 0.5) * 14 : x0 + 30 + r() * (x1 - x0 - 60);
+      const ty = n === 1 ? cy + (r() - 0.5) * 14 : y0 + 30 + r() * (y1 - y0 - 60);
+      const R = 20 + r() * 8, a0 = r() * Math.PI * 2, a1 = a0 + Math.PI * 1.45;
+      d += `M${f(tx + Math.cos(a0) * R)},${f(ty + Math.sin(a0) * R)} A${f(R)},${f(R)} 0 1 1 ${f(tx + Math.cos(a1) * R)},${f(ty + Math.sin(a1) * R)} `;
+    }
+    return stroked(d, 15);
+  }
+
+  pickRandom(xs) { return xs[Math.floor(Math.random() * xs.length)]; }
+
+  renderVals() {
+    const st = this.state;
+    const form = this.FORMS.find((f) => f.id === st.form) || this.FORMS[0];
+    const shell = this.SHELLS.find((s) => s.id === st.shell);
+    const flavor = this.FLAVORS.find((f) => f.id === st.flavor);
+    const transfer = this.TRANSFERS.find((t) => t.id === st.transfer);
+    const colorOf = (id) => this.COLORS.find((c) => c.id === id) || this.COLORS[0];
+    const patternOf = (id) => this.PATTERNS.find((m) => m.id === id) || this.PATTERNS[0];
+    const placeOf = (id) => this.PLACES.find((m) => m.id === id) || this.PLACES[0];
+    const p = form.p, t = 11, S = 1.55, CX = 400, BY = 470;
+    const sel = (on) => ({ border: on ? '#1E3528' : '#E6D8B8', bg: on ? '#EFE3C4' : '#FFFDF7' });
+
+    const forms = this.FORMS.map((f) => ({ ...f, sel: f.id === st.form, iconFill: f.id === st.form ? '#8E1F24' : '#3E2418', ...sel(f.id === st.form), pick: () => this.setState({ form: f.id }) }));
+    const shells = this.SHELLS.map((s) => ({ ...s, sel: s.id === st.shell, disabled: !!s.out, note: s.out ? 'udsolgt' : '', op: s.out ? 0.55 : 1, ...sel(s.id === st.shell), pick: () => { if (!s.out) this.setState({ shell: s.id }); } }));
+    const lightInk = ['pwhite', 'jasper', 'gemgold', 'honeygold', 'rhodonite', 'calcite', 'blueopal'];
+    const colorItem = (c) => ({ ...c, sel: c.id === st.bColor, badge: c.id === st.bColor ? '✓' : '', badgeInk: lightInk.includes(c.id) ? '#2A1A12' : '#FFFFFF', ...sel(c.id === st.bColor), pick: () => this.setState({ bColor: c.id }) });
+    const patterns = this.PATTERNS.map((m) => ({ ...m, sel: m.id === st.bPattern, ...sel(m.id === st.bPattern), pick: () => this.setState({ bPattern: m.id }) }));
+    const places = this.PLACES.map((m) => ({ ...m, sel: m.id === st.bPlace, ...sel(m.id === st.bPlace), pick: () => this.setState({ bPlace: m.id }) }));
+    const transfers = this.TRANSFERS.map((x) => ({ ...x, sel: x.id === st.transfer, ...sel(x.id === st.transfer), pick: () => this.setState({ transfer: x.id }) }));
+    const flavors = this.FLAVORS.map((v) => ({ ...v, sub: v.layers.map((l) => l.n).join(' · '), sel: v.id === st.flavor, ...sel(v.id === st.flavor), pick: () => this.setState({ flavor: v.id }) }));
+
+    const layers = flavor.layers, n = layers.length;
+    const wsum = layers.reduce((a, l) => a + (l.w || 1), 0);
+    const Hi = p.H - 2 * t;
+    let y = -(p.H - t);
+    const slot = (i) => {
+      const l = layers[i];
+      if (!l) return { y: 0, h: 0, c: 'none', crumb: 0, label: '', ly: 0, arrow: 'M0,0', aop: 0 };
+      const h = Hi * (l.w || 1) / wsum, yy = y; y += h;
+      const ly = n === 1 ? 330 : 230 + i * (220 / (n - 1));
+      const label = l.n.toUpperCase();
+      const endX = 58 + label.length * 12.6 + 12;
+      const sx = CX - p.W * S * 0.32, sy = BY + (yy + h / 2) * S;
+      return { y: yy, h, c: l.c, crumb: l.crumb ? 0.9 : 0, label, ly, arrow: `M${endX},${ly - 8} Q${sx - 18},${ly - 10} ${sx},${sy}`, aop: 1 };
+    };
+    const ls = [0, 1, 2, 3].map(slot);
+
+    // Paint layers: the first one applied in the mould ends up outermost, so it is drawn last (on top).
+    const paint = st.paint.slice(0, 8);
+    const q = {};
+    for (let i = 0; i < 8; i++) {
+      const layer = paint[paint.length - 1 - i];
+      q['q' + i] = layer ? this.paintPath(layer, colorOf(layer.color).hex) : { d: 'M0,0', fill: 'none', stroke: 'none', sw: 0, op: 0 };
+    }
+    const paintRows = paint.map((l, i) => {
+      const c = colorOf(l.color), m = patternOf(l.pattern), pl = placeOf(l.place);
+      return { key: l.key, num: String(i + 1), hex: c.hex, text: `${m.name} · ${c.name} · ${pl.name.toLowerCase()}`,
+        removeLabel: `Fjern lag ${i + 1}, ${m.name} i ${c.name}`,
+        remove: () => this.setState((s) => ({ paint: s.paint.filter((x) => x.key !== l.key) })) };
+    });
+    const usedPatterns = [...new Set(paint.map((l) => patternOf(l.pattern).name.toUpperCase()))];
+    const bColor = colorOf(st.bColor), bPattern = patternOf(st.bPattern), bPlace = placeOf(st.bPlace);
+    const paintFull = paint.length >= 8;
+
+    const transferOn = transfer.id !== 'ingen' && !!form.magnet;
+    const title = (st.name || flavor.name).toUpperCase();
+    const subtitle = `${form.name} i ${shell.long} chokolade` + (st.name ? ` · ${flavor.name}` : '');
+    const randomLayer = (k) => ({ key: Date.now() + k, pattern: this.pickRandom(this.PATTERNS).id, color: this.pickRandom(this.COLORS).id, place: this.pickRandom(this.PLACES).id, seed: Math.floor(Math.random() * 1e9) });
+
+    return {
+      name: st.name,
+      setName: (e) => this.setState({ name: e.target.value }),
+      forms, shells, patterns, places, transfers, flavors,
+      colorsRoxy: this.COLORS.filter((c) => c.g === 'roxy').map(colorItem),
+      colorsGem: this.COLORS.filter((c) => c.g === 'gem').map(colorItem),
+      applyLabel: paintFull ? '(højst 8 lag)' : `${bPattern.name.toLowerCase()} i ${bColor.name} · ${bPlace.name.toLowerCase()}`,
+      paintFull, applyOp: paintFull ? 0.5 : 1,
+      applyPaint: () => this.setState((s) => s.paint.length >= 8 ? null : ({ paint: [...s.paint, { key: Date.now(), pattern: s.bPattern, color: s.bColor, place: s.bPlace, seed: Math.floor(Math.random() * 1e9) }] })),
+      clearPaint: () => this.setState({ paint: [] }),
+      paintRows, paintCount: paint.length, paintEmpty: paint.length === 0,
+      transferHint: transfer.id !== 'ingen' && !form.magnet,
+      title, subtitle,
+      ariaDrawing: `Skitse af ${title}: ${subtitle}, fyld ${layers.map((l) => l.n).join(', ')}`,
+      outerPath: this.prof(p, 0), innerPath: this.prof(p, t), topPath: form.top,
+      shadowRx: p.W + 8,
+      shellHex: shell.hex,
+      l0: ls[0], l1: ls[1], l2: ls[2], l3: ls[3],
+      shellLabel: `SKAL: ${shell.long.toUpperCase()} CHOKOLADE`,
+      shellArrow: `M${CX - 60},${BY + 66} Q${CX - p.W * S * 0.72},${BY + 62} ${CX - p.W * S * 0.66},${BY + 4}`,
+      colorLine1: paint.length ? `${paint.length} LAG I FORMEN` : 'INGEN MØNSTRE',
+      colorLine2: usedPatterns.join(' + '),
+      colorArrowOp: paint.length ? 1 : 0,
+      transferLabel: transferOn ? `TRANSFER: ${transfer.name.toUpperCase()}` : '',
+      transferArrowOp: transferOn ? 1 : 0,
+      transferFill: transferOn ? `url(#pat-${transfer.id})` : 'none',
+      ridgeOp: form.id === 'kegle' ? 1 : 0,
+      cherryOp: form.id === 'kirsebaer' ? 1 : 0,
+      ...q,
+      surprise: () => {
+        const shellsOk = this.SHELLS.filter((s) => !s.out);
+        const f = this.pickRandom(this.FORMS);
+        const k = 1 + Math.floor(Math.random() * 4);
+        this.setState({ form: f.id, shell: this.pickRandom(shellsOk).id, paint: Array.from({ length: k }, (_, i) => randomLayer(i)),
+          transfer: f.magnet ? this.pickRandom(this.TRANSFERS).id : 'ingen', flavor: this.pickRandom(this.FLAVORS).id });
+      },
+      addToBox: () => this.setState((s) => ({ box: [...s.box, { key: Date.now(), form: s.form, shell: s.shell, paint: s.paint, transfer: s.transfer, flavor: s.flavor, name: s.name }] })),
+      clearBox: () => this.setState({ box: [] }),
+      boxCount: st.box.length,
+      boxEmpty: st.box.length === 0,
+      box: st.box.map((b) => {
+        const bf = this.FORMS.find((f) => f.id === b.form) || this.FORMS[0], bs = this.SHELLS.find((s) => s.id === b.shell), bv = this.FLAVORS.find((v) => v.id === b.flavor);
+        const bc = b.paint.map((l) => colorOf(l.color));
+        return { key: b.key, top: bf.top, shellHex: bs.hex, c1: bc[0] ? bc[0].hex : bs.hex, c2: bc[1] ? bc[1].hex : (bc[0] ? bc[0].hex : bs.hex),
+          title: b.name || bv.name, meta: `${bf.name} · ${bs.name}` + (b.name ? ` · ${bv.name}` : ''),
+          load: () => this.setState({ form: b.form, shell: b.shell, paint: b.paint, transfer: b.transfer, flavor: b.flavor, name: b.name }) };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>
