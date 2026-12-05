@@ -143,6 +143,41 @@ export const FLAVORS: Flavor[] = [
   { id: 'hind', name: 'Hindbærganache', layers: [{ n: 'Hindbærganache', c: '#C0335A' }] },
 ];
 
+/** A filling component for Kombiner selv; same layer semantics (colour, crumb, weight) as FLAVORS layers. */
+export interface Component extends FlavorLayer {
+  id: string;
+}
+
+export const COMPONENTS: Component[] = [
+  { id: 'hindbaer', n: 'Hindbærganache', c: '#C0335A' },
+  { id: 'blaabaer', n: 'Blåbærganache', c: '#5A3768' },
+  { id: 'kirsebaer', n: 'Kirsebærganache', c: '#8C1D2E' },
+  { id: 'rosmarin', n: 'Rosmarin og honning ganache', c: '#A9A66A' },
+  { id: 'nougat', n: 'Nougatcrunch', c: '#9A6A3F', crumb: true, w: 0.8 },
+  { id: 'lakrids', n: 'Lakridskaramel', c: '#2B2320' },
+  { id: 'cheese', n: 'Cheese cake', c: '#F2E6C4' },
+  { id: 'saltkaramel', n: 'Saltkaramel', c: '#C47A2C' },
+  { id: 'paere', n: 'Pæregele', c: '#CFCB6E' },
+  { id: 'ananas', n: 'Ananasgele', c: '#F0C541' },
+  { id: 'kokosrom', n: 'Kokosrom', c: '#F3ECDD' },
+  { id: 'saltmarcipan', n: 'Saltmarcipan bund', c: '#E4D0A3', w: 0.7 },
+  { id: 'noeddecrumble', n: 'Nøddecrumble bund', c: '#94643A', crumb: true, w: 0.7 },
+];
+
+export const MAX_COMBO = 3;
+
+/** A component whose name ends in " bund" is a base and always lies at the bottom. */
+export const isBase = (c: Component) => c.n.endsWith(' bund');
+
+/**
+ * Combo layers top to bottom: in the order they were chosen, except bases, which go last
+ * (keeping their own relative order). Unknown ids are skipped.
+ */
+export function comboLayers(ids: string[]): Component[] {
+  const cs = ids.map((id) => COMPONENTS.find((c) => c.id === id)).filter((c): c is Component => !!c);
+  return [...cs.filter((c) => !isBase(c)), ...cs.filter(isBase)];
+}
+
 // Swatches light enough to need dark ink for the selected-tick badge.
 export const LIGHT_INK = ['pwhite', 'jasper', 'gemgold', 'honeygold', 'rhodonite', 'calcite', 'blueopal'];
 
@@ -156,3 +191,20 @@ export const transferOf = (id: string) => TRANSFERS.find((t) => t.id === id) || 
 export const colorOf = (id: string) => COLORS.find((c) => c.id === id) || COLORS[0];
 export const patternOf = (id: string) => PATTERNS.find((m) => m.id === id) || PATTERNS[0];
 export const placeOf = (id: string) => PLACES.find((m) => m.id === id) || PLACES[0];
+
+export interface Filling {
+  /** true when Kombiner selv replaces the preset flavour */
+  custom: boolean;
+  /** layers top to bottom */
+  layers: FlavorLayer[];
+  /** flavour name, or the chosen components joined with " & " */
+  label: string;
+}
+
+/** What is inside the chocolate: the own combination when it has components, else the preset flavour. */
+export function fillingOf(flavor: string, combo: readonly string[] | undefined): Filling {
+  const cl = comboLayers([...(combo ?? [])]);
+  if (cl.length) return { custom: true, layers: cl, label: cl.map((l) => l.n).join(' & ') };
+  const f = flavorOf(flavor);
+  return { custom: false, layers: f.layers, label: f.name };
+}

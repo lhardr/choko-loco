@@ -1,7 +1,7 @@
-import type { Dispatch } from 'react';
+import type { Dispatch, ReactNode } from 'react';
 import {
-  COLORS, FLAVORS, FORMS, LIGHT_INK, MAX_PAINT, PATTERNS, PLACES, SHELLS, TRANSFERS,
-  colorOf, formOf, patternOf, placeOf, type Color,
+  COLORS, COMPONENTS, FLAVORS, FORMS, LIGHT_INK, MAX_COMBO, MAX_PAINT, PATTERNS, PLACES, SHELLS, TRANSFERS,
+  colorOf, comboLayers, formOf, patternOf, placeOf, type Color,
 } from './data';
 import { applyPaint, type Action, type State } from './state';
 import { applyLabel } from './texts';
@@ -133,14 +133,69 @@ export function TransferPicker({ state, dispatch }: Props) {
 }
 
 export function FlavorPicker({ state, dispatch }: Props) {
+  // While an own combination is in the drawing, no preset is pressed; picking one clears the combination.
+  const custom = state.combo.length > 0;
   return (
-    <div className="grid-flavors">
-      {FLAVORS.map((v) => (
-        <button key={v.id} type="button" className="opt opt-flavor" aria-pressed={v.id === state.flavor} onClick={() => dispatch({ type: 'set', patch: { flavor: v.id } })}>
-          <span className="opt-flavor-name">{v.name}</span>
-          <span className="opt-flavor-sub">{v.layers.map((l) => l.n).join(' · ')}</span>
-        </button>
-      ))}
-    </div>
+    <>
+      {custom && <p className="hint">Du bruger din egen kombination (se Kombiner selv). Vælg en smag her for at skifte tilbage.</p>}
+      <div className="grid-flavors">
+        {FLAVORS.map((v) => (
+          <button key={v.id} type="button" className="opt opt-flavor" aria-pressed={!custom && v.id === state.flavor} onClick={() => dispatch({ type: 'pickFlavor', id: v.id })}>
+            <span className="opt-flavor-name">{v.name}</span>
+            <span className="opt-flavor-sub">{v.layers.map((l) => l.n).join(' · ')}</span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Narrow buttons: allow a line break inside long Danish compounds at the joint
+ * ("Kirsebær|ganache"), never mid-syllable. <wbr> adds no text, so names stay exact.
+ */
+function breakable(name: string): ReactNode {
+  return name.split(/(?=ganache|karamel|crunch|crumble|marcipan)/).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
+}
+
+/** Kombiner selv: up to three components; they replace the preset flavour while any is chosen. */
+export function ComboPicker({ state, dispatch }: Props) {
+  const full = state.combo.length >= MAX_COMBO;
+  const layers = comboLayers(state.combo);
+  return (
+    <>
+      <p className="hint">Vælg op til tre fyld. De lægges i den rækkefølge, du vælger dem, oppefra. Bunden lægges altid nederst.</p>
+      <div className="grid-flavors" role="group" aria-label="Fyld">
+        {COMPONENTS.map((c) => {
+          const on = state.combo.includes(c.id);
+          return (
+            <button key={c.id} type="button" className="opt opt-combo" aria-pressed={on} disabled={full && !on}
+              onClick={() => dispatch({ type: 'toggleCombo', id: c.id })}>
+              <span className="dot dot-sm" style={{ background: c.c }} />
+              <span className="opt-combo-name">{breakable(c.n)}</span>
+            </button>
+          );
+        })}
+      </div>
+      {full && <p className="hint hint-strong" role="status">Højst tre. Fjern et fyld for at vælge et andet.</p>}
+      <div className="paint-head">
+        <div className="sub-label">Dit fyld oppefra · {layers.length} af 3</div>
+        <button type="button" className="btn-ghost" disabled={layers.length === 0} onClick={() => dispatch({ type: 'clearCombo' })}>Ryd</button>
+      </div>
+      {layers.length === 0 && <p className="hint">Intet valgt. Chokoladen har smagen fra Smag.</p>}
+      {layers.length > 0 && (
+        <ol className="paint-rows">
+          {layers.map((c, i) => (
+            <li key={c.id} className="paint-row">
+              <span className="paint-num">{i + 1}</span>
+              <span className="dot dot-sm" style={{ background: c.c }} />
+              <span className="paint-text">{c.n}</span>
+              <button type="button" className="btn-ghost btn-ghost-red" aria-label={`Fjern ${c.n}`}
+                onClick={() => dispatch({ type: 'toggleCombo', id: c.id })}>Fjern</button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
   );
 }

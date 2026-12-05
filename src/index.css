@@ -120,6 +120,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 }
 .opt-flavor-name { font-size: 15px; font-weight: 800; line-height: 1.2; }
 .opt-flavor-sub { font-size: 12px; font-weight: 400; line-height: 1.3; color: var(--muted); overflow-wrap: anywhere; }
+.opt-combo {
+  min-height: 48px; padding: 6px 8px; border-radius: 12px; min-width: 0;
+  display: flex; align-items: center; gap: 8px; text-align: left;
+}
+.opt-combo:disabled { opacity: 0.45; }
+.opt-combo .dot { width: 16px; height: 16px; }
+.opt-combo-name { font-size: 14px; font-weight: 700; line-height: 1.2; min-width: 0; overflow-wrap: break-word; }
+.hint-strong { color: var(--red); font-weight: 700; }
 
 /* ---------- Paint layers ---------- */
 .btn-apply {
@@ -172,7 +180,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
   background: var(--paper); border: 2px solid var(--line); border-radius: 14px; padding: 12px; min-width: 0;
   display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
 }
-.box-title { font-family: 'Gochi Hand', cursive; font-size: 19px; line-height: 1.1; color: #2A1F1A; overflow-wrap: anywhere; }
+.box-title {
+  font-family: 'Gochi Hand', cursive; font-size: 19px; line-height: 1.1; color: #2A1F1A; overflow-wrap: anywhere;
+  /* A combination's joined names can be long: keep the card tidy. */
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
 .box-meta { font-size: 12px; line-height: 1.35; color: var(--muted); }
 .btn-outline {
   min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--pine);

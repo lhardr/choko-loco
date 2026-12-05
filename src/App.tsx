@@ -1,7 +1,7 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Box } from './Box';
-import { ApplyButton, FlavorPicker, FormPicker, PaintBuilder, ShellPicker, TransferPicker } from './Controls';
-import { flavorOf, formOf, MAX_PAINT, shellOf, transferOf } from './data';
+import { ApplyButton, ComboPicker, FlavorPicker, FormPicker, PaintBuilder, ShellPicker, TransferPicker } from './Controls';
+import { flavorOf, formOf, MAX_COMBO, MAX_PAINT, shellOf, transferOf } from './data';
 import { Drawing } from './Drawing';
 import { SaveImageButton } from './SaveImage';
 import { newKey, randomDesign, useChoko, type Design } from './state';
@@ -37,7 +37,7 @@ function useStickyColumn(enabled: boolean) {
   return ref;
 }
 
-type SectionId = 'form' | 'skal' | 'moenstre' | 'transfer' | 'smag';
+type SectionId = 'form' | 'skal' | 'moenstre' | 'transfer' | 'smag' | 'kombiner';
 
 function Section({ id, title, summary, collapsible, open, onToggle, children }: {
   id: SectionId; title: string; summary: string; collapsible: boolean; open: boolean; onToggle: (id: SectionId) => void; children: ReactNode;
@@ -84,8 +84,8 @@ export default function App() {
   const stickyRef = useStickyColumn(wide);
   const nameId = useId();
 
-  const { form, shell, transfer, flavor, name, paint } = state;
-  const design: Design = useMemo(() => ({ form, shell, transfer, flavor, name, paint }), [form, shell, transfer, flavor, name, paint]);
+  const { form, shell, transfer, flavor, combo, name, paint } = state;
+  const design: Design = useMemo(() => ({ form, shell, transfer, flavor, combo, name, paint }), [form, shell, transfer, flavor, combo, name, paint]);
 
   const toggle = (id: SectionId) => setOpen((cur) => (cur === id ? null : id));
   const surprise = () => dispatch({ type: 'surprise', design: randomDesign() });
@@ -114,8 +114,12 @@ export default function App() {
       <Section id="transfer" title="4 · Transfer sheet" summary={transferOf(state.transfer).name} open={open === 'transfer'} {...sectionProps}>
         <TransferPicker state={state} dispatch={dispatch} />
       </Section>
-      <Section id="smag" title="5 · Smag" summary={flavorOf(state.flavor).name} open={open === 'smag'} {...sectionProps}>
+      <Section id="smag" title="5 · Smag" summary={state.combo.length ? 'Egen kombination' : flavorOf(state.flavor).name} open={open === 'smag'} {...sectionProps}>
         <FlavorPicker state={state} dispatch={dispatch} />
+      </Section>
+      <Section id="kombiner" title={wide ? '6 · Kombiner selv (max tre)' : '6 · Kombiner selv'}
+        summary={state.combo.length ? `${state.combo.length} af ${MAX_COMBO}` : 'Ingen'} open={open === 'kombiner'} {...sectionProps}>
+        <ComboPicker state={state} dispatch={dispatch} />
       </Section>
     </>
   );
