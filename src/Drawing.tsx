@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useState, type Ref } from 'react';
 import { colorOf, flavorOf, formOf, MAX_PAINT, patternOf, shellOf, transferOf } from './data';
 import { DRAWING_ID, drawingTexts } from './texts';
-import { LABEL_X, layerSlots, paintPath, prof, shellArrow, T } from './geometry';
+import { LABEL_X, layerSlots, paintPath, prof, shellArrow, T, type PaintFilter } from './geometry';
 import { fitText } from './textfit';
 import type { Design } from './state';
 
@@ -11,6 +11,9 @@ const HAND = "'Gochi Hand', cursive";
 const ID = {
   wob: 'choko-wob',
   soft: 'choko-soft',
+  soften: 'choko-soften',
+  smear: 'choko-smear',
+  smudge: 'choko-smudge',
   ah: 'choko-ah',
   innerCut: 'choko-inner-cut',
   topCut: 'choko-top-cut',
@@ -18,6 +21,7 @@ const ID = {
   pat: (id: string) => `choko-pat-${id}`,
 };
 const url = (id: string) => `url(#${id})`;
+const paintFilter = (k: PaintFilter) => (k === 'none' ? undefined : url(ID[k]));
 
 /** Lettering widths are measured in Gochi Hand, so measure again once the font has loaded. */
 function useHandFontReady(): boolean {
@@ -44,7 +48,7 @@ const squeeze = (textLength?: number) => (textLength ? { textLength, lengthAdjus
 const PaintLayerPath = memo(function PaintLayerPath({ pattern, place, seed, hex }: { pattern: string; place: string; seed: number; hex: string }) {
   const q = useMemo(() => paintPath({ pattern, place, seed }, hex), [pattern, place, seed, hex]);
   return (
-    <path d={q.d} fill={q.fill} stroke={q.stroke} strokeWidth={q.sw} strokeLinecap="round" strokeLinejoin="round" opacity={q.op} />
+    <path d={q.d} fill={q.fill} stroke={q.stroke} strokeWidth={q.sw} strokeLinecap="round" strokeLinejoin="round" opacity={q.op} filter={paintFilter(q.filter)} />
   );
 });
 
@@ -56,7 +60,8 @@ interface Props {
 /**
  * The 1000x640 notebook drawing, ported from the reference. Difference for Safari performance:
  * the wobble filter only wraps line art (outlines, inner line, arrows, Kegle ridges, Kirsebær emboss);
- * filled areas (shell, filling bands, top-view paint) are drawn unfiltered under the wobbly ink.
+ * filled areas (shell, filling bands) are drawn unfiltered under the wobbly ink. Top-view paint layers
+ * carry their own soft-edge filter (soften/smear/smudge) and are memoised per layer.
  */
 export const Drawing = memo(function Drawing({ design, ref }: Props) {
   const form = formOf(design.form), shell = shellOf(design.shell), flavor = flavorOf(design.flavor), transfer = transferOf(design.transfer);
@@ -87,6 +92,18 @@ export const Drawing = memo(function Drawing({ design, ref }: Props) {
           <feDisplacementMap in="SourceGraphic" scale={5} />
         </filter>
         <filter id={ID.soft} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation={6} /></filter>
+        {/* Soft, displaced edges for the cocoa-butter paint layers (reference soften/smear/smudge). */}
+        <filter id={ID.soften} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation={0.8} /></filter>
+        <filter id={ID.smear} x="-25%" y="-25%" width="150%" height="150%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves={2} seed={4} result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale={9} result="d" />
+          <feGaussianBlur in="d" stdDeviation={2.2} />
+        </filter>
+        <filter id={ID.smudge} x="-35%" y="-35%" width="170%" height="170%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={9} result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale={14} result="d" />
+          <feGaussianBlur in="d" stdDeviation={3.6} />
+        </filter>
         <marker id={ID.ah} viewBox="0 0 10 10" refX={8} refY={5} markerWidth={9} markerHeight={9} orient="auto-start-reverse">
           <path d="M1,1 L9,5 L1,9" fill="none" stroke={INK} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
         </marker>
